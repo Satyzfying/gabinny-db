@@ -918,8 +918,7 @@
 
       const DEFAULT_BATCHES = [
         'PO Batch 1', 'PO Batch 2', 'PO Batch 3',
-        'PO Batch 4', 'PO Batch 5', 'PO Batch 6',
-        'Lainnya / Khusus',
+        'PO Batch 4', 'Ready Stock', 'Lainnya / Khusus',
       ];
 
       const STORAGE_KEYS = {
@@ -1123,12 +1122,29 @@
         $('mobile-slot-pill').classList.add('connected');
       }
 
+      function syncBatchesFromServer(serverBatches) {
+        if (!Array.isArray(serverBatches) || serverBatches.length === 0) return;
+        const clean = serverBatches
+          .map((b) => String(b || '').trim())
+          .filter((b, i, arr) => b && arr.indexOf(b) === i);
+        if (clean.length === 0) return;
+
+        const current = getBatchList();
+        const same = current.length === clean.length && current.every((v, i) => v === clean[i]);
+        if (same) return;
+
+        const prevSelected = $('input-batch').value || getConfig().batch;
+        saveBatchList(clean);
+        populateBatchDropdowns(clean.includes(prevSelected) ? prevSelected : clean[0]);
+      }
+
       async function pingSilently() {
         updateConnectionIndicators(null);
         if (!isLiveMode()) return;
         try {
           const res = await callGas('ping');
           updateConnectionIndicators(res);
+          syncBatchesFromServer(res.batches);
         } catch (_) {}
       }
 
@@ -1255,6 +1271,7 @@
 
         try {
           const res = await callGas('create_order', payload);
+          syncBatchesFromServer(res.batches);
           showToast('Tersimpan baris ' + res.row + ' (' + res.total_pcs + ' pcs • ' + fmtRp(res.total_bayar) + ')', 4200);
           resetOrderForm();
           pingSilently();
@@ -1395,6 +1412,7 @@
           try {
             const res = await callGas('ping');
             updateConnectionIndicators(res);
+            syncBatchesFromServer(res.batches);
             box.textContent = 'Terhubung ke ' + res.sheet + ' (' + res.orderCount + ' order)';
             box.className = 'banner ok';
           } catch (err) {
