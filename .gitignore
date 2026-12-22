@@ -1,0 +1,15 @@
+# Windows / WSL download metadata
+*:Zone.Identifier
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+# Archives & local backups
+*.zip
+
+# Secrets & local env
+.env
+.env.*
+*.local

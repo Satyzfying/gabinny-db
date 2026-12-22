@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#48281C" />
+  <title>gabinny — Quick-Ops V2</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS — GABINNY FIGMA MOOD BOARD SYSTEM
+       Milky Beige (#EFE7E1) • Bitter Chocolate (#48281C) • Oh So Pink (#F3C9D5)
+       Dusty Rose (#DFA3B3) • Muted Taupe (#B99A86) • Vintage Mauve (#A96F78)
+       ========================================================================== */
+    :root {
+      --bg: #EFE7E1;
+      --surface: #FFFFFF;
+      --surface-alt: #F8F3EF;
+      --text: #48281C;
+      --muted: #755C50;
+      --border: #E0D3C8;
+      --primary: #48281C;
+      --primary-hover: #5D3526;
+      --primary-text: #FAF6F2;
+      --pink: #F3C9D5;
+      --rose: #DFA3B3;
+      --taupe: #B99A86;
+      --mauve: #A96F78;
+      --ok-bg: #EBF5EE;
+      --ok-text: #225C3C;
+      --warn-bg: #FCEEE4;
+      --warn-text: #8A461C;
+      --err-bg: #F9E6EB;
+      --err-text: #8B2B41;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(72, 40, 28, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 12% 8%, rgba(243, 201, 213, 0.38) 0%, rgba(239, 231, 225, 0) 48%);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.48;
+      font-variant-numeric: tabular-nums;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .card-title, .big-total, .mob-total, .nav-item, .top-tab, .btn-primary, .btn-secondary {
+      font-family: "Poppins", "Nunito Sans", sans-serif;
+    }
+
+    .wordmark {
+      font-family: "Homemade Apple", cursive;
+      color: var(--text);
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      line-height: 1.35;
+    }
+
+    .hidden { display: none !important; }
+    .mt-8 { margin-top: 8px; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .flex-1 { flex: 1; }
+    .full { width: 100%; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .wrap { flex-wrap: wrap; }
+    .muted-xs { font-size: 12px; color: var(--muted); }
+
+    /* ================= APP SHELL ================= */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar { display: none; }
+
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      padding-bottom: 92px;
+    }
+
+    /* ================= MOBILE / TABLET HEADER ================= */
+    .mobile-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mobile-brand { display: flex; align-items: center; gap: 10px; }
+    .mobile-brand h1 { margin: 0; font-size: 18px; line-height: 1.2; }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: var(--pink);
+      border: 1.5px solid var(--rose);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(72, 40, 28, 0.08);
+    }
+    .brand-mark img { width: 32px; height: 32px; display: block; object-fit: contain; }
+    .brand-mark.sm { width: 38px; height: 38px; border-radius: 11px; }
+    .brand-mark.sm img { width: 27px; height: 27px; }
+    .wordmark-img { height: 28px; width: auto; display: block; }
+    .wordmark-img.sm { height: 24px; }
+
+    .header-badges { display: flex; align-items: center; gap: 6px; }
+    .slot-pill, .queue-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .slot-pill { background: var(--surface-alt); color: var(--muted); border-color: var(--border); cursor: pointer; }
+    .slot-pill.connected { background: var(--ok-bg); color: var(--ok-text); border-color: #cde3d4; }
+    .queue-pill { background: var(--warn-bg); color: var(--warn-text); border-color: #efd4bf; cursor: pointer; }
+
+    .top-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+    .top-tab {
+      border: none;
+      background: none;
+      padding: 13px 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 2.5px solid transparent;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .top-tab.active { color: var(--text); border-bottom-color: var(--mauve); font-weight: 700; }
+
+    /* ================= WORKSPACE ================= */
+    .workspace {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .global-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 11px 14px;
+      border-radius: 13px;
+      background: var(--pink);
+      border: 1px solid var(--rose);
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .global-banner.warn { background: var(--warn-bg); border-color: #efd4bf; color: var(--warn-text); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ================= CARDS & GRIDS ================= */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .card-title { font-size: 14px; font-weight: 700; display: block; }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+
+    /* ================= FORM CONTROLS ================= */
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="url"],
+    input[type="password"],
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      font-family: "Nunito Sans", sans-serif;
+    }
+    input:focus, select:focus {
+      outline: 2px solid var(--mauve);
+      border-color: transparent;
+    }
+
+    .checkbox-row {
+      display: flex !important;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px !important;
+      color: var(--text) !important;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: 18px; height: 18px; min-height: auto; accent-color: var(--primary); }
+
+    .pill-grid { display: grid; gap: 8px; }
+    .pill-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .pill-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+    .pill {
+      min-height: 44px;
+      padding: 7px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .pill span { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .pill.active {
+      background: var(--pink);
+      border-color: var(--rose);
+      color: var(--text);
+    }
+    .pill.active span { color: var(--text); opacity: 0.82; }
+
+    /* ================= STEPPERS ================= */
+    .stepper-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .stepper-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0e6de;
+    }
+    .stepper-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .stepper-name { font-size: 15px; font-weight: 700; color: var(--text); }
+    .stepper-sub { font-size: 11.5px; color: var(--muted); }
+    .stepper-right { display: flex; align-items: center; gap: 8px; }
+
+    .quick-add {
+      border: 1.5px dashed var(--rose);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 9px;
+      height: 36px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .quick-add:hover { background: var(--pink); }
+
+    .stepper-ctrl { display: flex; align-items: center; gap: 8px; }
+    .step-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .step-btn:active { transform: scale(0.95); }
+    .step-btn.plus { background: var(--pink); border-color: var(--rose); color: var(--text); }
+    .step-btn.sm { width: 38px; height: 38px; font-size: 18px; }
+    .step-val { min-width: 28px; text-align: center; font-size: 17px; font-weight: 800; color: var(--text); }
+    .step-val.sm { min-width: 24px; font-size: 15px; }
+
+    .mini-stepper {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-alt);
+    }
+
+    /* ================= BUTTONS & BANNERS ================= */
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-primary {
+      min-height: 44px;
+      padding: 0 18px;
+      border: none;
+      border-radius: 11px;
+      background: var(--primary);
+      color: var(--primary-text);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary.small { min-height: 36px; padding: 0 12px; font-size: 12px; }
+
+    .btn-secondary {
+      min-height: 42px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-secondary:hover { background: var(--surface-alt); border-color: var(--taupe); }
+
+    .link-btn {
+      border: none;
+      background: none;
+      color: var(--mauve);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .link-btn:hover { color: var(--text); text-decoration: underline; }
+
+    .banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .banner.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .banner.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .banner.err { background: var(--err-bg); color: var(--err-text); }
+
+    /* ================= RECEIPT / SIDE PANEL ================= */
+    .receipt-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+    }
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3px 0;
+    }
+
+    .total-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1.5px dashed var(--taupe);
+    }
+    .big-total { font-size: 22px; font-weight: 800; color: var(--text); }
+
+    /* ================= CHIPS & DRAFTS ================= */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover { border-color: var(--rose); color: var(--text); }
+    .chip.active { background: var(--mauve); color: #fff; border-color: var(--mauve); }
+
+    .draft-list { display: flex; flex-direction: column; gap: 8px; }
+    .draft-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      font-size: 13px;
+    }
+    .draft-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .btn-del-mini {
+      border: none;
+      background: var(--err-bg);
+      color: var(--err-text);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .empty-mini {
+      text-align: center;
+      padding: 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* ================= MOBILE STICKY FOOTER ================= */
+    .mobile-sticky {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      z-index: 30;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .mob-total { font-size: 19px; font-weight: 800; }
+    .submit-btn { min-width: 146px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 86px;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: var(--primary-text);
+      padding: 10px 18px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      max-width: 92vw;
+      text-align: center;
+      z-index: 60;
+      box-shadow: 0 10px 26px rgba(72, 40, 28, 0.25);
+    }
+
+    /* ================= TABLET (>= 768px) ================= */
+    @media (min-width: 768px) {
+      .main-area { padding-bottom: 24px; }
+      .workspace { padding: 20px; }
+      .mobile-sticky { display: none !important; }
+      .toast { bottom: 24px; }
+
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+      .split-layout { grid-template-columns: 1.35fr 0.95fr; gap: 16px; }
+      .split-layout.equal { grid-template-columns: 1fr 1fr; }
+      .sticky-panel { position: sticky; top: 64px; }
+    }
+
+    /* ================= LAPTOP / DESKTOP (>= 1024px) ================= */
+    @media (min-width: 1024px) {
+      .mobile-header, .top-tabs { display: none; }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        width: 256px;
+        flex-shrink: 0;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        padding: 18px 14px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+      }
+
+      .brand-box {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 4px 8px 18px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 14px;
+      }
+      .brand-title { font-size: 18px; line-height: 1.3; }
+
+      .side-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        border: 1px solid transparent;
+        background: transparent;
+        padding: 10px 12px;
+        border-radius: 11px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--muted);
+        cursor: pointer;
+        text-align: left;
+        transition: background 0.15s, color 0.15s, border-color 0.15s;
+      }
+      .nav-item:hover { background: var(--surface-alt); color: var(--text); }
+      .nav-item.active { background: var(--pink); border-color: var(--rose); color: var(--text); font-weight: 700; }
+      .nav-icon {
+        width: 25px;
+        height: 25px;
+        border-radius: 8px;
+        background: var(--surface-alt);
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--text);
+      }
+      .nav-item.active .nav-icon { background: #fff; color: var(--text); }
+      .nav-badge {
+        margin-left: auto;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--mauve);
+        color: #fff;
+      }
+      .nav-badge.warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #efd4bf; }
+
+      .status-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        cursor: pointer;
+        text-align: left;
+      }
+      .status-card.live { background: var(--ok-bg); border-color: #cde3d4; }
+      .status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--taupe);
+        flex-shrink: 0;
+      }
+      .status-card.live .status-dot { background: var(--ok-text); }
+      .status-title { font-size: 12px; font-weight: 700; color: var(--text); }
+
+      .workspace { padding: 26px 28px; }
+      .sticky-panel { top: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR (LAPTOP / DESKTOP >= 1024px) -->
+    <aside class="sidebar" aria-label="Navigasi Utama">
+      <div class="brand-box">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="assets/mascot.png" alt="" width="32" height="32" />
+        </div>
+        <div class="brand-title"><img src="assets/gabinny.svg" alt="gabinny" class="wordmark-img" /></div>
+      </div>
+
+      <nav class="side-nav" role="tablist">
+        <button type="button" class="nav-item active" data-tab="input">
+          <span class="nav-icon" aria-hidden="true">+</span>
+          <span>Order</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="settings">
+          <span class="nav-icon" aria-hidden="true">*</span>
+          <span>Pengaturan</span>
+          <span id="nav-badge-queue" class="nav-badge warn hidden">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" id="side-mode-pill" class="status-card demo">
+          <span class="status-dot"></span>
+          <span id="side-mode-title" class="status-title">Mode Demo</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <div class="main-area">
+      <!-- MOBILE & TABLET HEADER (< 1024px) -->
+      <header class="mobile-header">
+        <div class="mobile-brand">
+          <div class="brand-mark sm" aria-hidden="true">
+            <img src="assets/mascot.png" alt="" width="27" height="27" />
+          </div>
+          <h1><img src="assets/gabinny.svg" alt="gabinny" class="wordmark-img sm" /></h1>
+        </div>
+        <div class="header-badges">
+          <button type="button" id="mobile-queue-pill" class="queue-pill hidden">0 Offline</button>
+          <button type="button" id="mobile-slot-pill" class="slot-pill">Demo</button>
+        </div>
+      </header>
+
+      <!-- MOBILE & TABLET TOP TAB BAR (< 1024px) -->
+      <nav class="top-tabs" role="tablist">
+        <button type="button" class="top-tab active" data-tab="input">Order</button>
+        <button type="button" class="top-tab" data-tab="settings">Pengaturan</button>
+      </nav>
+
+      <main class="workspace">
+        <div id="offline-banner" class="global-banner warn hidden">
+          <span id="offline-banner-text">0 order offline</span>
+          <button type="button" id="btn-sync-now-top" class="btn-primary small">Sinkron</button>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 1: INPUT ORDER -->
+        <!-- ============================================================ -->
+        <section id="tab-input" class="tab-panel active">
+          <div class="split-layout">
+            <div class="col-main">
+              <div class="card">
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="input-batch">Batch</label>
+                    <select id="input-batch"></select>
+                  </div>
+                  <div class="field">
+                    <label for="input-nama">Nama</label>
+                    <input id="input-nama" type="text" placeholder="Nama pelanggan" autocomplete="off" required />
+                  </div>
+                </div>
+
+                <div class="field mt-12">
+                  <label>Tipe</label>
+                  <div class="pill-grid cols-2" id="tipe-pills">
+                    <button type="button" class="pill active" data-tipe="PO">PO<span>12rb</span></button>
+                    <button type="button" class="pill" data-tipe="Lainnya">Lainnya<span>Custom</span></button>
+                  </div>
+                </div>
+
+                <div id="wrap-harga-custom" class="field mt-12 hidden">
+                  <label for="input-harga-custom">Harga / Pcs</label>
+                  <input id="input-harga-custom" type="number" inputmode="numeric" min="1000" step="500" value="8000" />
+                  <div class="chip-wrap mt-8" id="quick-price-chips">
+                    <button type="button" class="chip" data-price="8000">8rb</button>
+                    <button type="button" class="chip" data-price="12000">12rb</button>
+                    <button type="button" class="chip" data-price="14000">14rb</button>
+                  </div>
+                  <label class="checkbox-row mt-12">
+                    <input id="check-custom-free" type="checkbox" />
+                    <span>Free 1 Set (&ge;5 pcs)</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="row-between">
+                  <span class="card-title">Rasa</span>
+                  <button type="button" id="btn-reset-qty" class="link-btn">Reset</button>
+                </div>
+
+                <div class="stepper-list">
+                  <div class="stepper-row">
+                    <div class="stepper-name">Strawberry</div>
+                    <div class="stepper-right">
+                      <button type="button" class="quick-add" data-target="strawberry" data-delta="5">+5</button>
+                      <div class="stepper-ctrl">
+                        <button type="button" class="step-btn" data-target="strawberry" data-delta="-1" aria-label="Kurangi Strawberry">&minus;</button>
+                        <span id="qty-strawberry" class="step-val">0</span>
+                        <button type="button" class="step-btn plus" data-target="strawberry" data-delta="1" aria-label="Tambah Strawberry">+</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="stepper-row">
+                    <div class="stepper-name">Keju</div>
+                    <div class="stepper-right">
+                      <button type="button" class="quick-add" data-target="keju" data-delta="5">+5</button>
+                      <div class="stepper-ctrl">
+                        <button type="button" class="step-btn" data-target="keju" data-delta="-1" aria-label="Kurangi Keju">&minus;</button>
+                        <span id="qty-keju" class="step-val">0</span>
+                        <button type="button" class="step-btn plus" data-target="keju" data-delta="1" aria-label="Tambah Keju">+</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="stepper-row">
+                    <div class="stepper-name">Cookies &amp; Cream</div>
+                    <div class="stepper-right">
+                      <button type="button" class="quick-add" data-target="cookies_cream" data-delta="5">+5</button>
+                      <div class="stepper-ctrl">
+                        <button type="button" class="step-btn" data-target="cookies_cream" data-delta="-1" aria-label="Kurangi Cookies">&minus;</button>
+                        <span id="qty-cookies_cream" class="step-val">0</span>
+                        <button type="button" class="step-btn plus" data-target="cookies_cream" data-delta="1" aria-label="Tambah Cookies">+</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="stepper-row">
+                    <div class="stepper-name">Coklat</div>
+                    <div class="stepper-right">
+                      <button type="button" class="quick-add" data-target="coklat" data-delta="5">+5</button>
+                      <div class="stepper-ctrl">
+                        <button type="button" class="step-btn" data-target="coklat" data-delta="-1" aria-label="Kurangi Coklat">&minus;</button>
+                        <span id="qty-coklat" class="step-val">0</span>
+                        <button type="button" class="step-btn plus" data-target="coklat" data-delta="1" aria-label="Tambah Coklat">+</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="promo-banner" class="banner hidden"></div>
+              </div>
+
+              <div class="card">
+                <div class="grid-2">
+                  <div class="mini-stepper">
+                    <div>
+                      <div class="stepper-name">Ice Gel</div>
+                      <div class="stepper-sub">2rb</div>
+                    </div>
+                    <div class="stepper-ctrl">
+                      <button type="button" class="step-btn sm" data-addon="ice_gel" data-delta="-1">&minus;</button>
+                      <span id="qty-ice_gel" class="step-val sm">0</span>
+                      <button type="button" class="step-btn sm plus" data-addon="ice_gel" data-delta="1">+</button>
+                    </div>
+                  </div>
+                  <div class="mini-stepper">
+                    <div>
+                      <div class="stepper-name">Thermal Bag</div>
+                      <div class="stepper-sub">3rb</div>
+                    </div>
+                    <div class="stepper-ctrl">
+                      <button type="button" class="step-btn sm" data-addon="thermal_bag" data-delta="-1">&minus;</button>
+                      <span id="qty-thermal_bag" class="step-val sm">0</span>
+                      <button type="button" class="step-btn sm plus" data-addon="thermal_bag" data-delta="1">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid-2 mt-12">
+                  <div class="field">
+                    <label>Bayar</label>
+                    <div class="pill-grid cols-3" id="pay-pills">
+                      <button type="button" class="pill active" data-pay="QRIS">QRIS</button>
+                      <button type="button" class="pill" data-pay="TF">TF</button>
+                      <button type="button" class="pill" data-pay="Cash">Cash</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Status</label>
+                    <div class="pill-grid cols-2" id="status-pills">
+                      <button type="button" class="pill active" data-status="Lunas">Lunas</button>
+                      <button type="button" class="pill" data-status="Belum Lunas">Belum</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field mt-12">
+                  <label for="input-note">Catatan</label>
+                  <input id="input-note" type="text" placeholder="Ongkir / catatan..." autocomplete="off" />
+                </div>
+              </div>
+            </div>
+
+            <!-- KOLOM KANAN: RINGKASAN LIVE -->
+            <aside class="col-side">
+              <div class="card sticky-panel">
+                <span class="card-title">Ringkasan</span>
+                <div id="order-live-receipt" class="receipt-box mt-12"></div>
+
+                <div class="total-line mt-12">
+                  <div class="muted-xs"><span id="side-preview-pcs">0</span> pcs</div>
+                  <div id="side-preview-total" class="big-total">Rp 0</div>
+                </div>
+
+                <button type="button" id="btn-submit-desktop" class="btn-primary full mt-16" disabled>Simpan Order</button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 2: PENGATURAN & ANTREAN OFFLINE -->
+        <!-- ============================================================ -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="split-layout equal">
+            <div class="card">
+              <span class="card-title">Koneksi</span>
+
+              <div class="field mt-12">
+                <label for="cfg-url">Web App URL</label>
+                <input id="cfg-url" type="url" placeholder="https://script.google.com/.../exec" autocomplete="off" />
+              </div>
+
+              <div class="field mt-12">
+                <label for="cfg-token">PIN / Token</label>
+                <input id="cfg-token" type="password" placeholder="Masukkan PIN" autocomplete="off" />
+              </div>
+
+              <div class="field mt-12">
+                <label for="cfg-default-batch">Batch Aktif</label>
+                <select id="cfg-default-batch"></select>
+              </div>
+
+              <div class="field mt-12">
+                <label for="cfg-new-batch">Tambah Batch</label>
+                <div class="btn-row">
+                  <input id="cfg-new-batch" type="text" class="flex-1" placeholder="Nama batch baru" autocomplete="off" />
+                  <button type="button" id="btn-add-batch" class="btn-secondary">Tambah</button>
+                </div>
+              </div>
+
+              <div class="btn-row mt-16">
+                <button type="button" id="btn-save-cfg" class="btn-primary flex-1">Simpan</button>
+                <button type="button" id="btn-test-conn" class="btn-secondary flex-1">Tes</button>
+              </div>
+
+              <div id="conn-status" class="banner hidden"></div>
+            </div>
+
+            <div class="card">
+              <div class="row-between wrap">
+                <span class="card-title">Offline (<span id="queue-count-label">0</span>)</span>
+                <button type="button" id="btn-sync-queue" class="btn-primary small">Sinkron</button>
+              </div>
+              <div id="queue-list" class="draft-list mt-12"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MOBILE STICKY ACTION BAR (< 768px ONLY) -->
+  <footer id="mobile-sticky-order" class="mobile-sticky">
+    <div>
+      <div class="muted-xs"><strong id="mob-preview-pcs">0</strong> pcs</div>
+      <div id="mob-preview-total" class="mob-total">Rp 0</div>
+    </div>
+    <button type="button" id="btn-submit-mobile" class="btn-primary submit-btn" disabled>Simpan</button>
+  </footer>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const memStore = {};
+      const store = {
+        get(k) {
+          try { return window.localStorage.getItem(k); }
+          catch (_) { return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null; }
+        },
+        set(k, v) {
+          try { window.localStorage.setItem(k, v); }
+          catch (_) { memStore[k] = String(v); }
+        },
+      };
+
+      const PRICES = { PO: 12000, ICE_GEL: 2000, THERMAL_BAG: 3000 };
+      const FREE_MIN_PCS = 5;
+      const FREE_LABEL = 'Free 1 Set';
+
+      const DEFAULT_BATCHES = [
+        'PO Batch 1', 'PO Batch 2', 'PO Batch 3',
+        'PO Batch 4', 'PO Batch 5', 'PO Batch 6',
+        'Lainnya / Khusus',
+      ];
+
+      const STORAGE_KEYS = {
+        URL: 'gabinny_v2_gas_url',
+        TOKEN: 'gabinny_v2_api_token',
+        BATCH: 'gabinny_v2_default_batch',
+        BATCH_LIST: 'gabinny_v2_batch_list',
+        QUEUE: 'gabinny_v2_offline_queue',
+      };
+
+      const state = {
+        activeTab: 'input',
+        tipeOrder: 'PO',
+        pembayaran: 'QRIS',
+        status: 'Lunas',
+        flavors: { strawberry: 0, keju: 0, cookies_cream: 0, coklat: 0 },
+        addons: { ice_gel: 0, thermal_bag: 0 },
+        orderSubmitting: false,
+        orderReqId: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function fmtRp(n) {
+        return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        }[c]));
+      }
+
+      function uuid() {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        return 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+      }
+
+      let toastTimer = null;
+      function showToast(msg, ms = 3400) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
+      }
+
+      function getBatchList() {
+        try {
+          const saved = JSON.parse(store.get(STORAGE_KEYS.BATCH_LIST) || 'null');
+          if (Array.isArray(saved) && saved.length > 0) return saved;
+        } catch (_) {}
+        return DEFAULT_BATCHES.slice();
+      }
+
+      function saveBatchList(list) {
+        store.set(STORAGE_KEYS.BATCH_LIST, JSON.stringify(list));
+      }
+
+      function getConfig() {
+        const list = getBatchList();
+        const savedBatch = (store.get(STORAGE_KEYS.BATCH) || 'PO Batch 2').trim();
+        return {
+          url: (store.get(STORAGE_KEYS.URL) || '').trim(),
+          token: (store.get(STORAGE_KEYS.TOKEN) || '').trim(),
+          batch: list.includes(savedBatch) ? savedBatch : list[0],
+        };
+      }
+
+      function isLiveMode() {
+        const c = getConfig();
+        return Boolean(c.url && c.token);
+      }
+
+      function populateBatchDropdowns(selectedValue) {
+        const list = getBatchList();
+        const val = selectedValue && list.includes(selectedValue) ? selectedValue : getConfig().batch;
+        const optionsHtml = list.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+        $('input-batch').innerHTML = optionsHtml;
+        $('cfg-default-batch').innerHTML = optionsHtml;
+        $('input-batch').value = val;
+        $('cfg-default-batch').value = val;
+      }
+
+      function getQueue() {
+        try { return JSON.parse(store.get(STORAGE_KEYS.QUEUE) || '[]'); }
+        catch (_) { return []; }
+      }
+
+      function setQueue(arr) {
+        store.set(STORAGE_KEYS.QUEUE, JSON.stringify(arr));
+        renderQueueUI();
+      }
+
+      function enqueueOffline(action, payload, label) {
+        const q = getQueue();
+        q.push({
+          id: uuid(),
+          action,
+          payload,
+          label,
+          savedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        });
+        setQueue(q);
+      }
+
+      function renderQueueUI() {
+        const q = getQueue();
+        const count = q.length;
+        $('queue-count-label').textContent = count;
+        $('nav-badge-queue').textContent = count;
+        $('nav-badge-queue').classList.toggle('hidden', count === 0);
+        $('mobile-queue-pill').textContent = count + ' Offline';
+        $('mobile-queue-pill').classList.toggle('hidden', count === 0);
+        $('offline-banner').classList.toggle('hidden', count === 0);
+        $('offline-banner-text').textContent = count + ' order offline';
+
+        const listEl = $('queue-list');
+        if (count === 0) {
+          listEl.innerHTML = '<div class="empty-mini">Kosong</div>';
+          return;
+        }
+
+        listEl.innerHTML = q.map((item, idx) => `
+          <div class="draft-item">
+            <div>
+              <strong>${escapeHtml(item.label)}</strong>
+              <div class="draft-meta">${escapeHtml(item.savedAt)}</div>
+            </div>
+            <button type="button" class="btn-del-mini queue-del-btn" data-idx="${idx}" aria-label="Hapus antrean">&times;</button>
+          </div>
+        `).join('');
+      }
+
+      async function syncOfflineQueue() {
+        const q = getQueue();
+        if (q.length === 0) {
+          showToast('Tidak ada antrean offline.');
+          return;
+        }
+        if (!isLiveMode()) {
+          setQueue([]);
+          showToast('[Demo] ' + q.length + ' order offline disimulasikan terkirim.', 3600);
+          return;
+        }
+
+        let okCount = 0;
+        const remaining = [];
+        for (let i = 0; i < q.length; i++) {
+          try {
+            await callGas(q[i].action, q[i].payload);
+            okCount++;
+          } catch (_) {
+            remaining.push(q[i]);
+          }
+        }
+        setQueue(remaining);
+        if (okCount > 0) {
+          showToast(okCount + ' order tersinkron ke Sheets!');
+          pingSilently();
+        } else {
+          showToast('Sinkronisasi gagal. Cek koneksi atau URL.', 4000);
+        }
+      }
+
+      async function callGas(action, extraPayload = {}) {
+        const cfg = getConfig();
+        if (!cfg.url || !cfg.token) {
+          throw new Error('Atur URL & PIN di Pengaturan.');
+        }
+        const res = await fetch(cfg.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ action, token: cfg.token }, extraPayload)),
+          redirect: 'follow',
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Permintaan gagal.');
+        return data;
+      }
+
+      function updateConnectionIndicators(pingRes) {
+        const live = isLiveMode();
+        const sideCard = $('side-mode-pill');
+        sideCard.classList.toggle('live', live);
+        sideCard.classList.toggle('demo', !live);
+
+        if (!live) {
+          $('side-mode-title').textContent = 'Mode Demo';
+          $('mobile-slot-pill').textContent = 'Demo';
+          $('mobile-slot-pill').classList.remove('connected');
+          return;
+        }
+
+        const label = (pingRes && typeof pingRes.orderCount === 'number')
+          ? ('Live • ' + pingRes.orderCount + ' order')
+          : 'Live';
+        $('side-mode-title').textContent = label;
+        $('mobile-slot-pill').textContent = label;
+        $('mobile-slot-pill').classList.add('connected');
+      }
+
+      async function pingSilently() {
+        updateConnectionIndicators(null);
+        if (!isLiveMode()) return;
+        try {
+          const res = await callGas('ping');
+          updateConnectionIndicators(res);
+        } catch (_) {}
+      }
+
+      function getOrderUnitPrice() {
+        if (state.tipeOrder === 'Lainnya') {
+          const v = parseInt($('input-harga-custom').value, 10);
+          return isNaN(v) || v < 0 ? 0 : v;
+        }
+        return PRICES.PO;
+      }
+
+      function getOrderTotalPcs() {
+        const f = state.flavors;
+        return f.strawberry + f.keju + f.cookies_cream + f.coklat;
+      }
+
+      function getOrderAddonTotal() {
+        return (state.addons.ice_gel * PRICES.ICE_GEL) + (state.addons.thermal_bag * PRICES.THERMAL_BAG);
+      }
+
+      function getOrderFreeText(totalPcs) {
+        if (state.tipeOrder === 'PO' && totalPcs >= FREE_MIN_PCS) return FREE_LABEL;
+        if (state.tipeOrder === 'Lainnya' && $('check-custom-free').checked && totalPcs >= FREE_MIN_PCS) return FREE_LABEL;
+        return '-';
+      }
+
+      function renderOrderForm() {
+        Object.keys(state.flavors).forEach((k) => { $('qty-' + k).textContent = state.flavors[k]; });
+        Object.keys(state.addons).forEach((k) => { $('qty-' + k).textContent = state.addons[k]; });
+
+        const isCustom = state.tipeOrder === 'Lainnya';
+        $('wrap-harga-custom').classList.toggle('hidden', !isCustom);
+
+        const totalPcs = getOrderTotalPcs();
+        const unitPrice = getOrderUnitPrice();
+        const addonTotal = getOrderAddonTotal();
+        const totalBayar = (totalPcs * unitPrice) + addonTotal;
+        const freeText = getOrderFreeText(totalPcs);
+
+        $('side-preview-pcs').textContent = totalPcs;
+        $('side-preview-total').textContent = fmtRp(totalBayar);
+        $('mob-preview-pcs').textContent = totalPcs;
+        $('mob-preview-total').textContent = fmtRp(totalBayar);
+
+        document.querySelectorAll('#quick-price-chips .chip').forEach((c) => {
+          c.classList.toggle('active', parseInt(c.dataset.price, 10) === unitPrice);
+        });
+
+        const banner = $('promo-banner');
+        banner.className = 'banner hidden';
+        if (freeText !== '-') {
+          banner.textContent = 'Free 1 Set';
+          banner.className = 'banner ok';
+        } else if (isCustom && unitPrice === 8000 && totalPcs > 0 && totalPcs < 10) {
+          banner.textContent = 'MOQ Reseller 10 pcs';
+          banner.className = 'banner warn';
+        }
+
+        const lines = [];
+        const nama = $('input-nama').value.trim();
+        const batch = $('input-batch').value;
+        lines.push(`<div class="receipt-line"><span>${escapeHtml(batch)}</span><strong>${escapeHtml(nama || '-')}</strong></div>`);
+        if (state.flavors.strawberry) lines.push(`<div class="receipt-line"><span>Strawberry x${state.flavors.strawberry}</span><span>${fmtRp(state.flavors.strawberry * unitPrice)}</span></div>`);
+        if (state.flavors.keju) lines.push(`<div class="receipt-line"><span>Keju x${state.flavors.keju}</span><span>${fmtRp(state.flavors.keju * unitPrice)}</span></div>`);
+        if (state.flavors.cookies_cream) lines.push(`<div class="receipt-line"><span>Cookies &amp; Cream x${state.flavors.cookies_cream}</span><span>${fmtRp(state.flavors.cookies_cream * unitPrice)}</span></div>`);
+        if (state.flavors.coklat) lines.push(`<div class="receipt-line"><span>Coklat x${state.flavors.coklat}</span><span>${fmtRp(state.flavors.coklat * unitPrice)}</span></div>`);
+        if (state.addons.ice_gel) lines.push(`<div class="receipt-line"><span>Ice Gel x${state.addons.ice_gel}</span><span>${fmtRp(state.addons.ice_gel * PRICES.ICE_GEL)}</span></div>`);
+        if (state.addons.thermal_bag) lines.push(`<div class="receipt-line"><span>Thermal Bag x${state.addons.thermal_bag}</span><span>${fmtRp(state.addons.thermal_bag * PRICES.THERMAL_BAG)}</span></div>`);
+        if (freeText !== '-') lines.push(`<div class="receipt-line"><span>Promo</span><strong style="color:var(--ok-text)">Free 1 Set</strong></div>`);
+        lines.push(`<div class="receipt-line"><span>${escapeHtml(state.tipeOrder)}</span><span>${escapeHtml(state.pembayaran)} • ${escapeHtml(state.status)}</span></div>`);
+        $('order-live-receipt').innerHTML = lines.join('');
+
+        const canSubmit = !state.orderSubmitting && nama.length > 0 && totalPcs >= 1 && (!isCustom || unitPrice >= 1000);
+        $('btn-submit-desktop').disabled = !canSubmit;
+        $('btn-submit-mobile').disabled = !canSubmit;
+      }
+
+      function resetOrderForm() {
+        $('input-nama').value = '';
+        $('input-note').value = '';
+        $('check-custom-free').checked = false;
+        state.flavors = { strawberry: 0, keju: 0, cookies_cream: 0, coklat: 0 };
+        state.addons = { ice_gel: 0, thermal_bag: 0 };
+        state.orderReqId = null;
+        renderOrderForm();
+      }
+
+      async function submitOrder() {
+        if (state.orderSubmitting) return;
+        const batch = $('input-batch').value || getConfig().batch;
+        store.set(STORAGE_KEYS.BATCH, batch);
+        $('cfg-default-batch').value = batch;
+
+        if (!state.orderReqId) state.orderReqId = uuid();
+
+        const totalPcs = getOrderTotalPcs();
+        const unitPrice = getOrderUnitPrice();
+        const totalBayar = (totalPcs * unitPrice) + getOrderAddonTotal();
+
+        const payload = {
+          request_id: state.orderReqId,
+          batch,
+          tipe_order: state.tipeOrder,
+          nama: $('input-nama').value.trim(),
+          note: $('input-note').value.trim() || '-',
+          pembayaran: state.pembayaran,
+          status: state.status,
+          flavors: Object.assign({}, state.flavors),
+          addons: Object.assign({}, state.addons),
+          harga_custom: unitPrice,
+          custom_free: $('check-custom-free').checked,
+        };
+
+        if (!isLiveMode()) {
+          showToast('[Demo] ' + payload.nama + ' (' + totalPcs + ' pcs • ' + fmtRp(totalBayar) + ')');
+          resetOrderForm();
+          return;
+        }
+
+        state.orderSubmitting = true;
+        $('btn-submit-desktop').textContent = 'Menyimpan...';
+        $('btn-submit-mobile').textContent = 'Menyimpan...';
+        renderOrderForm();
+
+        try {
+          const res = await callGas('create_order', payload);
+          showToast('Tersimpan baris ' + res.row + ' (' + res.total_pcs + ' pcs • ' + fmtRp(res.total_bayar) + ')', 4200);
+          resetOrderForm();
+          pingSilently();
+        } catch (err) {
+          if (!navigator.onLine || String(err.message).toLowerCase().includes('fetch') || String(err.message).toLowerCase().includes('network')) {
+            enqueueOffline('create_order', payload, payload.nama + ' (' + totalPcs + ' pcs)');
+            showToast('Offline! Disimpan ke antrean.', 4200);
+            resetOrderForm();
+          } else {
+            showToast('Gagal: ' + err.message, 4600);
+          }
+        } finally {
+          state.orderSubmitting = false;
+          $('btn-submit-desktop').textContent = 'Simpan Order';
+          $('btn-submit-mobile').textContent = 'Simpan';
+          renderOrderForm();
+        }
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.nav-item, .top-tab').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('active', panel.id === 'tab-' + tab);
+        });
+        $('mobile-sticky-order').classList.toggle('hidden', tab !== 'input');
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.nav-item, .top-tab').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+        $('side-mode-pill').addEventListener('click', () => switchTab('settings'));
+        $('mobile-slot-pill').addEventListener('click', () => switchTab('settings'));
+        $('mobile-queue-pill').addEventListener('click', () => switchTab('settings'));
+
+        $('input-batch').addEventListener('change', () => {
+          const val = $('input-batch').value;
+          store.set(STORAGE_KEYS.BATCH, val);
+          $('cfg-default-batch').value = val;
+          renderOrderForm();
+        });
+
+        document.querySelectorAll('#tipe-pills .pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.tipeOrder = btn.dataset.tipe;
+            document.querySelectorAll('#tipe-pills .pill').forEach((b) => b.classList.toggle('active', b === btn));
+            renderOrderForm();
+          });
+        });
+
+        $('quick-price-chips').addEventListener('click', (e) => {
+          const chip = e.target.closest('.chip');
+          if (!chip) return;
+          $('input-harga-custom').value = chip.dataset.price;
+          renderOrderForm();
+        });
+
+        document.querySelectorAll('#pay-pills .pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.pembayaran = btn.dataset.pay;
+            document.querySelectorAll('#pay-pills .pill').forEach((b) => b.classList.toggle('active', b === btn));
+            renderOrderForm();
+          });
+        });
+
+        document.querySelectorAll('#status-pills .pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.status = btn.dataset.status;
+            document.querySelectorAll('#status-pills .pill').forEach((b) => b.classList.toggle('active', b === btn));
+            renderOrderForm();
+          });
+        });
+
+        document.querySelectorAll('.step-btn, .quick-add').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const delta = parseInt(btn.dataset.delta, 10);
+            if (btn.dataset.target) state.flavors[btn.dataset.target] = Math.max(0, state.flavors[btn.dataset.target] + delta);
+            else if (btn.dataset.addon) state.addons[btn.dataset.addon] = Math.max(0, state.addons[btn.dataset.addon] + delta);
+            state.orderReqId = null;
+            renderOrderForm();
+          });
+        });
+
+        $('btn-reset-qty').addEventListener('click', () => {
+          state.flavors = { strawberry: 0, keju: 0, cookies_cream: 0, coklat: 0 };
+          state.addons = { ice_gel: 0, thermal_bag: 0 };
+          renderOrderForm();
+        });
+
+        ['input-nama', 'input-harga-custom', 'input-note'].forEach((id) => {
+          $(id).addEventListener('input', renderOrderForm);
+        });
+        $('check-custom-free').addEventListener('change', renderOrderForm);
+        $('btn-submit-desktop').addEventListener('click', submitOrder);
+        $('btn-submit-mobile').addEventListener('click', submitOrder);
+
+        document.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            if (state.activeTab === 'input' && !$('btn-submit-desktop').disabled) submitOrder();
+          }
+        });
+
+        $('btn-add-batch').addEventListener('click', () => {
+          const name = $('cfg-new-batch').value.trim();
+          if (!name) { showToast('Ketik nama batch baru dulu.'); return; }
+          const list = getBatchList();
+          if (!list.includes(name)) {
+            list.push(name);
+            saveBatchList(list);
+          }
+          store.set(STORAGE_KEYS.BATCH, name);
+          populateBatchDropdowns(name);
+          $('cfg-new-batch').value = '';
+          renderOrderForm();
+          showToast('Batch "' + name + '" ditambahkan.');
+        });
+
+        $('btn-save-cfg').addEventListener('click', () => {
+          store.set(STORAGE_KEYS.URL, $('cfg-url').value.trim());
+          store.set(STORAGE_KEYS.TOKEN, $('cfg-token').value.trim());
+          const b = $('cfg-default-batch').value;
+          store.set(STORAGE_KEYS.BATCH, b);
+          $('input-batch').value = b;
+          renderOrderForm();
+          showToast('Tersimpan!');
+          pingSilently();
+        });
+
+        $('btn-test-conn').addEventListener('click', async () => {
+          store.set(STORAGE_KEYS.URL, $('cfg-url').value.trim());
+          store.set(STORAGE_KEYS.TOKEN, $('cfg-token').value.trim());
+          const box = $('conn-status');
+          box.textContent = 'Menghubungkan...';
+          box.className = 'banner warn';
+          try {
+            const res = await callGas('ping');
+            updateConnectionIndicators(res);
+            box.textContent = 'Terhubung ke ' + res.sheet + ' (' + res.orderCount + ' order)';
+            box.className = 'banner ok';
+          } catch (err) {
+            box.textContent = 'Gagal: ' + err.message;
+            box.className = 'banner err';
+          }
+        });
+
+        $('btn-sync-queue').addEventListener('click', syncOfflineQueue);
+        $('btn-sync-now-top').addEventListener('click', syncOfflineQueue);
+        $('queue-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('.queue-del-btn');
+          if (!btn) return;
+          const q = getQueue();
+          q.splice(parseInt(btn.dataset.idx, 10), 1);
+          setQueue(q);
+        });
+      }
+
+      function init() {
+        const cfg = getConfig();
+        $('cfg-url').value = cfg.url;
+        $('cfg-token').value = cfg.token;
+        populateBatchDropdowns(cfg.batch);
+
+        bindEvents();
+        renderOrderForm();
+        renderQueueUI();
+        pingSilently();
+
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
