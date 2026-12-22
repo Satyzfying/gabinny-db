@@ -1,0 +1,330 @@
+/**
+ * Gabinny Quick-Ops & Customer Ordering — Cloudflare Worker Proxy
+ * Secrets (set in Cloudflare Workers Dashboard -> Settings -> Variables and Secrets):
+ *   - GAS_EXEC_URL : Google Apps Script Web App URL (ends with /exec)
+ *   - API_TOKEN    : Secret token matching Script Properties API_TOKEN in Apps Script
+ *   - ADMIN_PIN    : (Optional) Separate login PIN for /admin. Falls back to API_TOKEN if omitted.
+ */
+
+const SESSION_COOKIE = 'gabinny_sess';
+const SESSION_TTL_SEC = 60 * 60 * 24 * 30; // 30 days
+const MENU_CACHE_TTL_SEC = 30;
+
+function jsonRes(obj, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: Object.assign(
+      {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+      extraHeaders
+    ),
+  });
+}
+
+function getCookies(request) {
+  const out = {};
+  const header = request.headers.get('Cookie') || '';
+  header.split(';').forEach((part) => {
+    const idx = part.indexOf('=');
+    if (idx === -1) return;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = decodeURIComponent(v);
+  });
+  return out;
+}
+
+function b64urlEncode(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function b64urlDecode(str) {
+  const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function importHmacKey(secret) {
+  const enc = new TextEncoder();
+  return crypto.subtle.importKey(
+    'raw',
+    enc.encode(String(secret)),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify']
+  );
+}
+
+async function signSessionToken(secret) {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SEC;
+  const payload = b64urlEncode(new TextEncoder().encode(JSON.stringify({ role: 'admin', exp })));
+  const key = await importHmacKey(secret);
+  const sigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  return payload + '.' + b64urlEncode(new Uint8Array(sigBuf));
+}
+
+async function verifySessionToken(token, secret) {
+  if (!token || !secret) return false;
+  const dot = token.indexOf('.');
+  if (dot <= 0) return false;
+  const payload = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  try {
+    const key = await importHmacKey(secret);
+    const validSig = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      b64urlDecode(sig),
+      new TextEncoder().encode(payload)
+    );
+    if (!validSig) return false;
+    const data = JSON.parse(new TextDecoder().decode(b64urlDecode(payload)));
+    if (!data || data.role !== 'admin') return false;
+    return typeof data.exp === 'number' && data.exp > Math.floor(Date.now() / 1000);
+  } catch (_) {
+    return false;
+  }
+}
+
+async function timingSafeEqualStr(a, b) {
+  const enc = new TextEncoder();
+  const ha = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(String(a || ''))));
+  const hb = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(String(b || ''))));
+  if (ha.length !== hb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ha.length; i++) diff |= ha[i] ^ hb[i];
+  return diff === 0;
+}
+
+function buildCookieHeader(value, maxAge, isHttps) {
+  const parts = [
+    SESSION_COOKIE + '=' + encodeURIComponent(value),
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=' + maxAge,
+  ];
+  if (isHttps) parts.push('Secure');
+  return parts.join('; ');
+}
+
+function getAdminPin(env) {
+  return String(env.ADMIN_PIN || env.API_TOKEN || '').trim();
+}
+
+function getSessionSecret(env) {
+  return String(env.SESSION_SECRET || env.API_TOKEN || '').trim();
+}
+
+async function isAdminAuthenticated(request, env) {
+  const secret = getSessionSecret(env);
+  if (!secret) return false;
+  const cookies = getCookies(request);
+  return verifySessionToken(cookies[SESSION_COOKIE], secret);
+}
+
+async function callGasBackend(env, action, extra = {}) {
+  const url = String(env.GAS_EXEC_URL || '').trim();
+  const token = String(env.API_TOKEN || '').trim();
+  if (!url || !token) {
+    throw new Error('Server belum dikonfigurasi (set GAS_EXEC_URL dan API_TOKEN di Cloudflare Worker Secrets).');
+  }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ action, token }, extra)),
+    redirect: 'follow',
+  });
+  if (!res.ok) throw new Error('Backend Sheets error HTTP ' + res.status);
+  const data = await res.json();
+  if (!data || !data.ok) throw new Error((data && data.error) || 'Permintaan ke Sheets gagal.');
+  return data;
+}
+
+async function readJsonBody(request, maxBytes = 65536) {
+  const text = await request.text();
+  if (text.length > maxBytes) throw new Error('Ukuran data terlalu besar.');
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    throw new Error('Format JSON tidak valid.');
+  }
+}
+
+function getMenuCacheKey(url) {
+  return new Request(new URL('/__cache/api/menu', url.origin).toString(), { method: 'GET' });
+}
+
+async function handlePublicMenu(url, env, ctx) {
+  const cache = caches.default;
+  const cacheKey = getMenuCacheKey(url);
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const data = await callGasBackend(env, 'get_public_config');
+    const resp = new Response(JSON.stringify(data), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, max-age=' + MENU_CACHE_TTL_SEC,
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+    if (ctx && ctx.waitUntil) {
+      ctx.waitUntil(cache.put(cacheKey, resp.clone()));
+    }
+    return resp;
+  } catch (err) {
+    return jsonRes({ ok: false, error: err && err.message ? err.message : 'Gagal memuat menu.' }, 502);
+  }
+}
+
+async function invalidateMenuCache(url) {
+  try {
+    await caches.default.delete(getMenuCacheKey(url));
+  } catch (_) {}
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const isHttps = url.protocol === 'https:';
+
+    // 1. API Routes
+    if (path.startsWith('/api/')) {
+      // --- Public Menu (Live from Sheets, 30s edge cache) ---
+      if (path === '/api/menu' && request.method === 'GET') {
+        return handlePublicMenu(url, env, ctx);
+      }
+
+      // --- Public Customer Order ---
+      if (path === '/api/order' && request.method === 'POST') {
+        try {
+          const body = await readJsonBody(request, 16384);
+          // Honeypot anti-bot check
+          if (body && String(body.website || '').trim() !== '') {
+            return jsonRes({ ok: false, error: 'Permintaan ditolak.' }, 400);
+          }
+          const data = await callGasBackend(env, 'create_public_order', {
+            request_id: String(body.request_id || '').trim(),
+            nama: String(body.nama || '').trim(),
+            wa: String(body.wa || '').trim(),
+            flavors: body.flavors || {},
+            addons: body.addons || {},
+            pembayaran: String(body.pembayaran || 'QRIS').trim(),
+            note: String(body.note || '').trim(),
+          });
+          return jsonRes(data, 200);
+        } catch (err) {
+          return jsonRes({ ok: false, error: err && err.message ? err.message : 'Gagal mengirim pesanan.' }, 400);
+        }
+      }
+
+      // --- Admin Auth ---
+      if (path === '/api/admin/me' && request.method === 'GET') {
+        const authed = await isAdminAuthenticated(request, env);
+        const configured = Boolean(env.GAS_EXEC_URL && env.API_TOKEN);
+        return jsonRes({ ok: true, authenticated: authed, configured });
+      }
+
+      if (path === '/api/admin/login' && request.method === 'POST') {
+        try {
+          const expectedPin = getAdminPin(env);
+          const sessionSecret = getSessionSecret(env);
+          if (!expectedPin || !sessionSecret) {
+            return jsonRes({
+              ok: false,
+              error: 'Secret Cloudflare belum diisi (GAS_EXEC_URL & API_TOKEN).',
+            }, 503);
+          }
+          const body = await readJsonBody(request, 4096);
+          const pin = String(body.pin || '').trim();
+          if (!pin) return jsonRes({ ok: false, error: 'PIN wajib diisi.' }, 400);
+          const ok = await timingSafeEqualStr(pin, expectedPin);
+          if (!ok) return jsonRes({ ok: false, error: 'PIN salah.' }, 401);
+
+          const token = await signSessionToken(sessionSecret);
+          return jsonRes(
+            { ok: true, authenticated: true },
+            200,
+            { 'Set-Cookie': buildCookieHeader(token, SESSION_TTL_SEC, isHttps) }
+          );
+        } catch (err) {
+          return jsonRes({ ok: false, error: err && err.message ? err.message : 'Gagal login.' }, 400);
+        }
+      }
+
+      if (path === '/api/admin/logout' && request.method === 'POST') {
+        return jsonRes(
+          { ok: true, authenticated: false },
+          200,
+          { 'Set-Cookie': buildCookieHeader('', 0, isHttps) }
+        );
+      }
+
+      // --- Protected Admin API Routes ---
+      if (path.startsWith('/api/admin/')) {
+        const authed = await isAdminAuthenticated(request, env);
+        if (!authed) return jsonRes({ ok: false, error: 'Silakan login admin terlebih dulu.' }, 401);
+
+        try {
+          if (path === '/api/admin/ping' && request.method === 'GET') {
+            return jsonRes(await callGasBackend(env, 'ping'));
+          }
+          if (path === '/api/admin/settings' && request.method === 'GET') {
+            return jsonRes(await callGasBackend(env, 'get_settings'));
+          }
+          if (path === '/api/admin/settings' && request.method === 'POST') {
+            const body = await readJsonBody(request, 8192);
+            const data = await callGasBackend(env, 'update_settings', body);
+            await invalidateMenuCache(url);
+            return jsonRes(data);
+          }
+          if (path === '/api/admin/orders' && request.method === 'GET') {
+            const batch = url.searchParams.get('batch') || '';
+            return jsonRes(await callGasBackend(env, 'list_orders', batch ? { batch } : {}));
+          }
+          if (path === '/api/admin/orders' && request.method === 'POST') {
+            const body = await readJsonBody(request, 16384);
+            return jsonRes(await callGasBackend(env, 'create_order', body));
+          }
+          if (path === '/api/admin/orders/mark-paid' && request.method === 'POST') {
+            const body = await readJsonBody(request, 4096);
+            return jsonRes(await callGasBackend(env, 'mark_order_paid', body));
+          }
+          if (path === '/api/admin/belanja' && request.method === 'POST') {
+            const body = await readJsonBody(request, 65536);
+            return jsonRes(await callGasBackend(env, 'append_belanja', body));
+          }
+          return jsonRes({ ok: false, error: 'Endpoint admin tidak dikenal.' }, 404);
+        } catch (err) {
+          return jsonRes({ ok: false, error: err && err.message ? err.message : 'Permintaan gagal.' }, 502);
+        }
+      }
+
+      return jsonRes({ ok: false, error: 'API endpoint tidak ditemukan.' }, 404);
+    }
+
+    // 2. Route /admin and /admin/ cleanly to /admin.html
+    if (path === '/admin' || path === '/admin/') {
+      const adminUrl = new URL('/admin.html', url.origin);
+      const assetRes = await env.ASSETS.fetch(new Request(adminUrl.toString(), request));
+      const headers = new Headers(assetRes.headers);
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return new Response(assetRes.body, { status: assetRes.status, headers });
+    }
+
+    // 3. Static Assets fallback
+    return env.ASSETS.fetch(request);
+  },
+};
