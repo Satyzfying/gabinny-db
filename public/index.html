@@ -585,8 +585,8 @@
             </div>
 
             <div class="field mt-12">
-              <label for="cust-note">Catatan <span style="font-weight:400;">(opsional)</span></label>
-              <textarea id="cust-note" placeholder="Jam ambil, pisah kantong, atau catatan lain..." maxlength="240"></textarea>
+              <label for="cust-note">Pickup option / Catatan <span style="font-weight:400;">(opsional)</span></label>
+              <textarea id="cust-note" placeholder="Meet-up / jam ambil / pisah kantong..." maxlength="240"></textarea>
             </div>
 
             <!-- Honeypot anti-bot -->
@@ -713,33 +713,38 @@
       }
 
       function buildWaMessage(res) {
-        const lines = [
-          'Halo gabinny, saya mau konfirmasi pembayaran pesanan:',
-          '',
-          'Order ID: ' + res.order_id,
-          'Batch: ' + res.batch,
-          'Nama: ' + res.nama,
-          'No. WA: ' + res.wa,
-          '',
-          'Pesanan:',
-        ];
         const fl = res.flavors || {};
-        if (fl.coklat) lines.push('- Chocolate: ' + fl.coklat + ' pcs');
-        if (fl.strawberry) lines.push('- Strawberry: ' + fl.strawberry + ' pcs');
-        if (fl.cookies_cream) lines.push('- Cookies n Cream: ' + fl.cookies_cream + ' pcs');
-        if (fl.keju) lines.push('- Cheesecuit: ' + fl.keju + ' pcs');
+        const flavorLines = [];
+        if (fl.coklat) flavorLines.push('chocolate ' + fl.coklat);
+        if (fl.strawberry) flavorLines.push('strawberry ' + fl.strawberry);
+        if (fl.cookies_cream) flavorLines.push('cookies and cream ' + fl.cookies_cream);
+        if (fl.keju) flavorLines.push('cheesecuit ' + fl.keju);
+
+        const lines = [
+          'Nama: ' + res.nama,
+          '',
+          'Order:',
+        ];
+        if (flavorLines.length === 1) {
+          lines.push('Varian: ' + flavorLines[0]);
+        } else {
+          lines.push('Varian:');
+          flavorLines.forEach((f) => lines.push(f));
+        }
 
         const ad = res.addons || {};
-        if (ad.ice_gel) lines.push('- Add-on Ice Gel: ' + ad.ice_gel + ' pcs');
-        if (ad.thermal_bag) lines.push('- Add-on Thermal Bag: ' + ad.thermal_bag + ' pcs');
-        if (res.free_text && res.free_text !== '-') lines.push('- Bonus: ' + res.free_text);
+        if (ad.ice_gel) lines.push('Add-on: ice gel ' + ad.ice_gel);
+        if (ad.thermal_bag) lines.push('Add-on: thermal bag ' + ad.thermal_bag);
+        if (res.free_text && res.free_text !== '-') lines.push('Bonus: ' + res.free_text);
 
+        const pickupText = (res.note && res.note !== '-') ? res.note : 'Meet-up';
         lines.push('');
-        lines.push('Total: ' + res.total_pcs + ' pcs — ' + fmtRp(res.total_bayar));
-        lines.push('Metode Bayar: ' + res.pembayaran);
-        if (res.note && res.note !== '-') lines.push('Catatan: ' + res.note);
+        lines.push('Pickup option:');
+        lines.push(pickupText);
         lines.push('');
-        lines.push('Mohon info pembayaran / QRIS-nya ya. Terima kasih!');
+        lines.push('Payment: ' + res.pembayaran + ' (' + fmtRp(res.total_bayar) + ')');
+        lines.push('');
+        lines.push('Thank youuu! \u{1F380}');
         return lines.join('\n');
       }
 
