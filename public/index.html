@@ -506,6 +506,8 @@
 
       .split-layout { grid-template-columns: 1.35fr 0.95fr; gap: 16px; }
       .split-layout.equal { grid-template-columns: 1fr 1fr; }
+      #settings-layout { max-width: 520px; grid-template-columns: 1fr; }
+      #settings-layout.has-queue { max-width: none; grid-template-columns: 1fr 1fr; }
       .sticky-panel { position: sticky; top: 64px; }
     }
 
@@ -837,18 +839,30 @@
         <!-- TAB 2: PENGATURAN & ANTREAN OFFLINE -->
         <!-- ============================================================ -->
         <section id="tab-settings" class="tab-panel">
-          <div class="split-layout equal">
+          <div id="settings-layout" class="split-layout">
             <div class="card">
-              <span class="card-title">Koneksi</span>
-
-              <div class="field mt-12">
-                <label for="cfg-url">Web App URL</label>
-                <input id="cfg-url" type="url" placeholder="https://script.google.com/.../exec" autocomplete="off" />
+              <div class="row-between">
+                <span class="card-title">Pengaturan</span>
+                <button type="button" id="btn-toggle-creds" class="link-btn hidden">Ubah Koneksi</button>
               </div>
 
-              <div class="field mt-12">
-                <label for="cfg-token">PIN / Token</label>
-                <input id="cfg-token" type="password" placeholder="Masukkan PIN" autocomplete="off" />
+              <div id="cfg-saved-summary" class="banner ok hidden mt-12">
+                <div class="row-between wrap" style="gap: 8px; width: 100%;">
+                  <span>Koneksi tersimpan di perangkat ini</span>
+                  <button type="button" id="btn-copy-setup-link" class="link-btn">Salin Link Setup</button>
+                </div>
+              </div>
+
+              <div id="cfg-creds-fields">
+                <div class="field mt-12">
+                  <label for="cfg-url">Web App URL</label>
+                  <input id="cfg-url" type="url" placeholder="https://script.google.com/.../exec" autocomplete="off" />
+                </div>
+
+                <div class="field mt-12">
+                  <label for="cfg-token">PIN / Token</label>
+                  <input id="cfg-token" type="password" placeholder="Masukkan PIN" autocomplete="off" />
+                </div>
               </div>
 
               <div class="field mt-12">
@@ -872,9 +886,9 @@
               <div id="conn-status" class="banner hidden"></div>
             </div>
 
-            <div class="card">
+            <div id="card-offline" class="card hidden">
               <div class="row-between wrap">
-                <span class="card-title">Offline (<span id="queue-count-label">0</span>)</span>
+                <span class="card-title">Antrean Offline (<span id="queue-count-label">0</span>)</span>
                 <button type="button" id="btn-sync-queue" class="btn-primary small">Sinkron</button>
               </div>
               <div id="queue-list" class="draft-list mt-12"></div>
@@ -1035,6 +1049,8 @@
         $('mobile-queue-pill').classList.toggle('hidden', count === 0);
         $('offline-banner').classList.toggle('hidden', count === 0);
         $('offline-banner-text').textContent = count + ' order offline';
+        $('card-offline').classList.toggle('hidden', count === 0);
+        $('settings-layout').classList.toggle('has-queue', count > 0);
 
         const listEl = $('queue-list');
         if (count === 0) {
@@ -1302,6 +1318,15 @@
         $('mobile-sticky-order').classList.toggle('hidden', tab !== 'input');
       }
 
+      function renderCredsUI(forceOpen) {
+        const connected = isLiveMode();
+        const showInputs = Boolean(forceOpen) || !connected;
+        $('cfg-creds-fields').classList.toggle('hidden', !showInputs);
+        $('cfg-saved-summary').classList.toggle('hidden', !connected || showInputs);
+        $('btn-toggle-creds').classList.toggle('hidden', !connected);
+        $('btn-toggle-creds').textContent = showInputs ? 'Sembunyikan' : 'Ubah Koneksi';
+      }
+
       function bindEvents() {
         document.querySelectorAll('.nav-item, .top-tab').forEach((btn) => {
           btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -1392,12 +1417,38 @@
           showToast('Batch "' + name + '" ditambahkan.');
         });
 
+        $('btn-toggle-creds').addEventListener('click', () => {
+          const isHidden = $('cfg-creds-fields').classList.contains('hidden');
+          renderCredsUI(isHidden);
+        });
+
+        $('btn-copy-setup-link').addEventListener('click', async () => {
+          const cfg = getConfig();
+          if (!cfg.url || !cfg.token) {
+            showToast('Isi URL & PIN dulu.');
+            return;
+          }
+          const baseUrl = window.location.origin + window.location.pathname;
+          const setupLink = baseUrl + '#url=' + encodeURIComponent(cfg.url) + '&token=' + encodeURIComponent(cfg.token);
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(setupLink);
+              showToast('Link setup disalin! Simpan di catatan pribadi.', 4000);
+            } else {
+              window.prompt('Salin link setup pribadi ini:', setupLink);
+            }
+          } catch (_) {
+            window.prompt('Salin link setup pribadi ini:', setupLink);
+          }
+        });
+
         $('btn-save-cfg').addEventListener('click', () => {
           store.set(STORAGE_KEYS.URL, $('cfg-url').value.trim());
           store.set(STORAGE_KEYS.TOKEN, $('cfg-token').value.trim());
           const b = $('cfg-default-batch').value;
           store.set(STORAGE_KEYS.BATCH, b);
           $('input-batch').value = b;
+          renderCredsUI(false);
           renderOrderForm();
           showToast('Tersimpan!');
           pingSilently();
@@ -1406,6 +1457,7 @@
         $('btn-test-conn').addEventListener('click', async () => {
           store.set(STORAGE_KEYS.URL, $('cfg-url').value.trim());
           store.set(STORAGE_KEYS.TOKEN, $('cfg-token').value.trim());
+          renderCredsUI(false);
           const box = $('conn-status');
           box.textContent = 'Menghubungkan...';
           box.className = 'banner warn';
@@ -1464,6 +1516,7 @@
         populateBatchDropdowns(cfg.batch);
 
         bindEvents();
+        renderCredsUI(false);
         renderOrderForm();
         renderQueueUI();
         pingSilently();
