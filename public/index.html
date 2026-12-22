@@ -976,16 +976,7 @@
 
                 <div id="wrap-harga-custom" class="field mt-12 hidden">
                   <label for="input-harga-custom">Harga / Pcs</label>
-                  <input id="input-harga-custom" type="number" inputmode="numeric" min="1000" step="500" value="8000" />
-                  <div class="chip-wrap mt-8" id="quick-price-chips">
-                    <button type="button" class="chip" data-price="8000">8rb</button>
-                    <button type="button" class="chip" data-price="12000">12rb</button>
-                    <button type="button" class="chip" data-price="14000">14rb</button>
-                  </div>
-                  <label class="checkbox-row mt-12">
-                    <input id="check-custom-free" type="checkbox" />
-                    <span>Free 1 Set (&ge;5 pcs)</span>
-                  </label>
+                  <input id="input-harga-custom" type="number" inputmode="numeric" min="0" step="500" value="12000" />
                 </div>
               </div>
 
@@ -1395,11 +1386,12 @@
 
       function getConfig() {
         const list = getBatchList();
-        const savedBatch = (store.get(STORAGE_KEYS.BATCH) || 'PO Batch 2').trim();
+        const fallback = list.includes('PO Batch 4') ? 'PO Batch 4' : list[0];
+        const savedBatch = (store.get(STORAGE_KEYS.BATCH) || fallback).trim();
         return {
           url: (store.get(STORAGE_KEYS.URL) || '').trim(),
           token: (store.get(STORAGE_KEYS.TOKEN) || '').trim(),
-          batch: list.includes(savedBatch) ? savedBatch : list[0],
+          batch: list.includes(savedBatch) ? savedBatch : fallback,
         };
       }
 
@@ -1411,16 +1403,23 @@
       function populateBatchDropdowns(selectedValue) {
         const list = getBatchList();
         const val = selectedValue && list.includes(selectedValue) ? selectedValue : getConfig().batch;
-        const optionsHtml = list.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
-        $('input-batch').innerHTML = optionsHtml;
-        $('cfg-default-batch').innerHTML = optionsHtml;
-        $('input-batch').value = val;
+        const allOptionsHtml = list.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+
+        // Tab Order: hanya Batch Aktif + "Lainnya / Khusus" agar fokus & tidak salah input batch lama
+        const orderBatches = val === 'Lainnya / Khusus' ? [val] : [val, 'Lainnya / Khusus'];
+        const prevOrderVal = $('input-batch').value;
+        $('input-batch').innerHTML = orderBatches.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+        $('input-batch').value = orderBatches.includes(prevOrderVal) ? prevOrderVal : val;
+
+        // Tab Pengaturan: semua batch tersedia untuk mengganti Batch Aktif
+        $('cfg-default-batch').innerHTML = allOptionsHtml;
         $('cfg-default-batch').value = val;
 
+        // Tab Rekap: Semua Batch + seluruh riwayat batch
         const rekapEl = $('rekap-batch');
         if (rekapEl) {
           const prevRekap = state.rekapBatch || val;
-          rekapEl.innerHTML = `<option value="Semua Batch">Semua Batch</option>` + optionsHtml;
+          rekapEl.innerHTML = `<option value="Semua Batch">Semua Batch</option>` + allOptionsHtml;
           const validRekap = prevRekap === 'Semua Batch' || list.includes(prevRekap) ? prevRekap : val;
           state.rekapBatch = validRekap;
           rekapEl.value = validRekap;
@@ -1560,9 +1559,9 @@
         const same = current.length === clean.length && current.every((v, i) => v === clean[i]);
         if (same) return;
 
-        const prevSelected = $('input-batch').value || getConfig().batch;
+        const activeBatch = getConfig().batch;
         saveBatchList(clean);
-        populateBatchDropdowns(clean.includes(prevSelected) ? prevSelected : clean[0]);
+        populateBatchDropdowns(clean.includes(activeBatch) ? activeBatch : clean[0]);
       }
 
       async function pingSilently() {
@@ -1594,7 +1593,6 @@
 
       function getOrderFreeText(totalPcs) {
         if (state.tipeOrder === 'PO' && totalPcs >= FREE_MIN_PCS) return FREE_LABEL;
-        if (state.tipeOrder === 'Lainnya' && $('check-custom-free').checked && totalPcs >= FREE_MIN_PCS) return FREE_LABEL;
         return '-';
       }
 
@@ -1616,18 +1614,11 @@
         $('mob-preview-pcs').textContent = totalPcs;
         $('mob-preview-total').textContent = fmtRp(totalBayar);
 
-        document.querySelectorAll('#quick-price-chips .chip').forEach((c) => {
-          c.classList.toggle('active', parseInt(c.dataset.price, 10) === unitPrice);
-        });
-
         const banner = $('promo-banner');
         banner.className = 'banner hidden';
         if (freeText !== '-') {
           banner.textContent = 'Free 1 Set';
           banner.className = 'banner ok';
-        } else if (isCustom && unitPrice === 8000 && totalPcs > 0 && totalPcs < 10) {
-          banner.textContent = 'MOQ Reseller 10 pcs';
-          banner.className = 'banner warn';
         }
 
         const lines = [];
@@ -1644,7 +1635,7 @@
         lines.push(`<div class="receipt-line"><span>${escapeHtml(state.tipeOrder)}</span><span>${escapeHtml(state.pembayaran)} • ${escapeHtml(state.status)}</span></div>`);
         $('order-live-receipt').innerHTML = lines.join('');
 
-        const canSubmit = !state.orderSubmitting && nama.length > 0 && totalPcs >= 1 && (!isCustom || unitPrice >= 1000);
+        const canSubmit = !state.orderSubmitting && nama.length > 0 && totalPcs >= 1 && (!isCustom || unitPrice >= 0);
         $('btn-submit-desktop').disabled = !canSubmit;
         $('btn-submit-mobile').disabled = !canSubmit;
       }
@@ -1652,7 +1643,7 @@
       function resetOrderForm() {
         $('input-nama').value = '';
         $('input-note').value = '';
-        $('check-custom-free').checked = false;
+        $('input-harga-custom').value = '12000';
         state.flavors = { strawberry: 0, keju: 0, cookies_cream: 0, coklat: 0 };
         state.addons = { ice_gel: 0, thermal_bag: 0 };
         state.orderReqId = null;
@@ -1662,8 +1653,6 @@
       async function submitOrder() {
         if (state.orderSubmitting) return;
         const batch = $('input-batch').value || getConfig().batch;
-        store.set(STORAGE_KEYS.BATCH, batch);
-        $('cfg-default-batch').value = batch;
 
         if (!state.orderReqId) state.orderReqId = uuid();
 
@@ -1682,7 +1671,7 @@
           flavors: Object.assign({}, state.flavors),
           addons: Object.assign({}, state.addons),
           harga_custom: unitPrice,
-          custom_free: $('check-custom-free').checked,
+          custom_free: false,
         };
 
         if (!isLiveMode()) {
@@ -2126,9 +2115,6 @@
         $('mobile-queue-pill').addEventListener('click', () => switchTab('settings'));
 
         $('input-batch').addEventListener('change', () => {
-          const val = $('input-batch').value;
-          store.set(STORAGE_KEYS.BATCH, val);
-          $('cfg-default-batch').value = val;
           renderOrderForm();
         });
 
@@ -2138,13 +2124,6 @@
             document.querySelectorAll('#tipe-pills .pill').forEach((b) => b.classList.toggle('active', b === btn));
             renderOrderForm();
           });
-        });
-
-        $('quick-price-chips').addEventListener('click', (e) => {
-          const chip = e.target.closest('.chip');
-          if (!chip) return;
-          $('input-harga-custom').value = chip.dataset.price;
-          renderOrderForm();
         });
 
         document.querySelectorAll('#pay-pills .pill').forEach((btn) => {
@@ -2182,7 +2161,6 @@
         ['input-nama', 'input-harga-custom', 'input-note'].forEach((id) => {
           $(id).addEventListener('input', renderOrderForm);
         });
-        $('check-custom-free').addEventListener('change', renderOrderForm);
         $('btn-submit-desktop').addEventListener('click', submitOrder);
         $('btn-submit-mobile').addEventListener('click', submitOrder);
 
@@ -2261,6 +2239,7 @@
           store.set(STORAGE_KEYS.TOKEN, $('cfg-token').value.trim());
           const b = $('cfg-default-batch').value;
           store.set(STORAGE_KEYS.BATCH, b);
+          populateBatchDropdowns(b);
           $('input-batch').value = b;
           renderCredsUI(false);
           renderOrderForm();
