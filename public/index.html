@@ -141,7 +141,7 @@
 
     .top-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       position: sticky;
@@ -151,8 +151,8 @@
     .top-tab {
       border: none;
       background: none;
-      padding: 13px 8px;
-      font-size: 13.5px;
+      padding: 13px 4px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--muted);
       border-bottom: 2.5px solid transparent;
@@ -552,6 +552,232 @@
       background: #FAF6F2;
     }
 
+    /* ================= REKAP PER BATCH ================= */
+    .rekap-shell { max-width: 920px; }
+    .rekap-controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    .rekap-filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .rekap-search {
+      flex: 1;
+      min-width: 170px;
+      min-height: 38px !important;
+      font-size: 13px !important;
+      padding: 0 12px !important;
+      background: var(--surface-alt) !important;
+    }
+    .rekap-status-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: "Nunito Sans", sans-serif;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .filter-pill.active {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    .rekap-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .kpi-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .kpi-tile.highlight {
+      background: linear-gradient(180deg, #FFFDFB 0%, #FAF2EC 100%);
+      border-color: #DAC8BA;
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-val {
+      font-family: "Poppins", "Nunito Sans", sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 480px) {
+      .rekap-kpis { gap: 8px; }
+      .kpi-tile { padding: 11px 10px; }
+      .kpi-val { font-size: 14.5px; }
+    }
+
+    .flavor-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .flavor-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .flavor-chip strong { color: var(--text); font-weight: 700; }
+
+    .rekap-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 16px 2px 8px;
+    }
+    .rekap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .order-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .order-item-main { min-width: 0; flex: 1; }
+    .order-item-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .order-name {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .order-flavors {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .order-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .mini-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .mini-tag.promo {
+      background: #FBF0F3;
+      border-color: #EBC8D2;
+      color: var(--mauve);
+    }
+    .order-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.4;
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 6px 9px;
+    }
+    .order-item-side {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .order-total {
+      font-family: "Poppins", "Nunito Sans", sans-serif;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .order-meta-right {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 5px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+    .order-pay {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .status-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 2px 9px;
+      white-space: nowrap;
+    }
+    .status-badge.lunas { background: var(--ok-bg); color: var(--ok-text); }
+    .status-badge.belum { background: var(--warn-bg); color: var(--warn-text); }
+    .status-badge.non { background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
+
+    .rekap-empty {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .rekap-sub-note {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
     /* ================= LAPTOP / DESKTOP (>= 1024px) ================= */
     @media (min-width: 1024px) {
       .mobile-header, .top-tabs { display: none; }
@@ -665,6 +891,10 @@
           <span class="nav-icon" aria-hidden="true">+</span>
           <span>Order</span>
         </button>
+        <button type="button" class="nav-item" data-tab="rekap">
+          <span class="nav-icon" aria-hidden="true">=</span>
+          <span>Rekap</span>
+        </button>
         <button type="button" class="nav-item" data-tab="belanja">
           <span class="nav-icon" aria-hidden="true">#</span>
           <span>Belanja</span>
@@ -703,6 +933,7 @@
       <!-- MOBILE & TABLET TOP TAB BAR (< 1024px) -->
       <nav class="top-tabs" role="tablist">
         <button type="button" class="top-tab active" data-tab="input">Order</button>
+        <button type="button" class="top-tab" data-tab="rekap">Rekap</button>
         <button type="button" class="top-tab" data-tab="belanja">Belanja</button>
         <button type="button" class="top-tab" data-tab="settings">Pengaturan</button>
       </nav>
@@ -882,7 +1113,14 @@
         </section>
 
         <!-- ============================================================ -->
-        <!-- TAB 2: QUICK PASTE TSV BELANJA -->
+        <!-- TAB 2: REKAP ORDER PER BATCH -->
+        <!-- ============================================================ -->
+        <section id="tab-rekap" class="tab-panel">
+          <div class="rekap-shell"></div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 3: QUICK PASTE TSV BELANJA -->
         <!-- ============================================================ -->
         <section id="tab-belanja" class="tab-panel">
           <div class="card" style="max-width: 920px;">
