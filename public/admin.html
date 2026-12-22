@@ -508,8 +508,8 @@
 
       .split-layout { grid-template-columns: 1.35fr 0.95fr; gap: 16px; }
       .split-layout.equal { grid-template-columns: 1fr 1fr; }
-      #settings-layout { max-width: 920px; grid-template-columns: 1fr 1fr; gap: 16px; }
-      #settings-layout.has-queue { max-width: 920px; grid-template-columns: 1fr 1fr; }
+      #settings-layout { max-width: 520px; grid-template-columns: 1fr; gap: 16px; }
+      #settings-layout.has-side { max-width: 920px; grid-template-columns: 1fr 1fr; }
       .sticky-panel { position: sticky; top: 64px; }
     }
 
@@ -1356,7 +1356,7 @@
                 <div id="po-status-banner" class="banner hidden"></div>
               </div>
 
-              <div class="card">
+              <div id="card-wa" class="card hidden">
                 <span class="card-title">WhatsApp</span>
 
                 <div class="field mt-12">
@@ -1703,6 +1703,12 @@
         });
       }
 
+      function renderWaCardVisibility() {
+        const showWaCard = !state.ownerWa;
+        $('card-wa').classList.toggle('hidden', !showWaCard);
+        $('settings-layout').classList.toggle('has-side', showWaCard);
+      }
+
       async function loadAdminSettings() {
         try {
           const res = await apiFetch('/api/admin/settings');
@@ -1715,6 +1721,7 @@
           }
           $('cfg-owner-wa').value = state.ownerWa;
           renderPoStatusPills();
+          renderWaCardVisibility();
           renderOrderForm();
         } catch (_) {}
       }
@@ -2500,9 +2507,13 @@
             });
             state.ownerWa = res.owner_wa || '';
             $('cfg-owner-wa').value = state.ownerWa;
-            box.textContent = 'No. WA tersimpan!';
-            box.className = 'banner ok';
-            showToast('No. WA verifikasi tersimpan!');
+            renderWaCardVisibility();
+            if (state.ownerWa) {
+              showToast('No. WA tersimpan!');
+            } else {
+              box.textContent = 'No. WA dikosongkan.';
+              box.className = 'banner ok';
+            }
           } catch (err) {
             box.textContent = 'Gagal: ' + err.message;
             box.className = 'banner err';
