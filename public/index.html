@@ -997,6 +997,18 @@
 
                 <div class="stepper-list">
                   <div class="stepper-row">
+                    <div class="stepper-name">Chocolate</div>
+                    <div class="stepper-right">
+                      <button type="button" class="quick-add" data-target="coklat" data-delta="5">+5</button>
+                      <div class="stepper-ctrl">
+                        <button type="button" class="step-btn" data-target="coklat" data-delta="-1" aria-label="Kurangi Chocolate">&minus;</button>
+                        <span id="qty-coklat" class="step-val">0</span>
+                        <button type="button" class="step-btn plus" data-target="coklat" data-delta="1" aria-label="Tambah Chocolate">+</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="stepper-row">
                     <div class="stepper-name">Strawberry</div>
                     <div class="stepper-right">
                       <button type="button" class="quick-add" data-target="strawberry" data-delta="5">+5</button>
@@ -1009,37 +1021,25 @@
                   </div>
 
                   <div class="stepper-row">
-                    <div class="stepper-name">Keju</div>
-                    <div class="stepper-right">
-                      <button type="button" class="quick-add" data-target="keju" data-delta="5">+5</button>
-                      <div class="stepper-ctrl">
-                        <button type="button" class="step-btn" data-target="keju" data-delta="-1" aria-label="Kurangi Keju">&minus;</button>
-                        <span id="qty-keju" class="step-val">0</span>
-                        <button type="button" class="step-btn plus" data-target="keju" data-delta="1" aria-label="Tambah Keju">+</button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="stepper-row">
-                    <div class="stepper-name">Cookies &amp; Cream</div>
+                    <div class="stepper-name">Cookies n Cream</div>
                     <div class="stepper-right">
                       <button type="button" class="quick-add" data-target="cookies_cream" data-delta="5">+5</button>
                       <div class="stepper-ctrl">
-                        <button type="button" class="step-btn" data-target="cookies_cream" data-delta="-1" aria-label="Kurangi Cookies">&minus;</button>
+                        <button type="button" class="step-btn" data-target="cookies_cream" data-delta="-1" aria-label="Kurangi Cookies n Cream">&minus;</button>
                         <span id="qty-cookies_cream" class="step-val">0</span>
-                        <button type="button" class="step-btn plus" data-target="cookies_cream" data-delta="1" aria-label="Tambah Cookies">+</button>
+                        <button type="button" class="step-btn plus" data-target="cookies_cream" data-delta="1" aria-label="Tambah Cookies n Cream">+</button>
                       </div>
                     </div>
                   </div>
 
                   <div class="stepper-row">
-                    <div class="stepper-name">Coklat</div>
+                    <div class="stepper-name">Cheesecuit</div>
                     <div class="stepper-right">
-                      <button type="button" class="quick-add" data-target="coklat" data-delta="5">+5</button>
+                      <button type="button" class="quick-add" data-target="keju" data-delta="5">+5</button>
                       <div class="stepper-ctrl">
-                        <button type="button" class="step-btn" data-target="coklat" data-delta="-1" aria-label="Kurangi Coklat">&minus;</button>
-                        <span id="qty-coklat" class="step-val">0</span>
-                        <button type="button" class="step-btn plus" data-target="coklat" data-delta="1" aria-label="Tambah Coklat">+</button>
+                        <button type="button" class="step-btn" data-target="keju" data-delta="-1" aria-label="Kurangi Cheesecuit">&minus;</button>
+                        <span id="qty-keju" class="step-val">0</span>
+                        <button type="button" class="step-btn plus" data-target="keju" data-delta="1" aria-label="Tambah Cheesecuit">+</button>
                       </div>
                     </div>
                   </div>
@@ -1634,10 +1634,10 @@
         const nama = $('input-nama').value.trim();
         const batch = $('input-batch').value;
         lines.push(`<div class="receipt-line"><span>${escapeHtml(batch)}</span><strong>${escapeHtml(nama || '-')}</strong></div>`);
+        if (state.flavors.coklat) lines.push(`<div class="receipt-line"><span>Chocolate x${state.flavors.coklat}</span><span>${fmtRp(state.flavors.coklat * unitPrice)}</span></div>`);
         if (state.flavors.strawberry) lines.push(`<div class="receipt-line"><span>Strawberry x${state.flavors.strawberry}</span><span>${fmtRp(state.flavors.strawberry * unitPrice)}</span></div>`);
-        if (state.flavors.keju) lines.push(`<div class="receipt-line"><span>Keju x${state.flavors.keju}</span><span>${fmtRp(state.flavors.keju * unitPrice)}</span></div>`);
-        if (state.flavors.cookies_cream) lines.push(`<div class="receipt-line"><span>Cookies &amp; Cream x${state.flavors.cookies_cream}</span><span>${fmtRp(state.flavors.cookies_cream * unitPrice)}</span></div>`);
-        if (state.flavors.coklat) lines.push(`<div class="receipt-line"><span>Coklat x${state.flavors.coklat}</span><span>${fmtRp(state.flavors.coklat * unitPrice)}</span></div>`);
+        if (state.flavors.cookies_cream) lines.push(`<div class="receipt-line"><span>Cookies n Cream x${state.flavors.cookies_cream}</span><span>${fmtRp(state.flavors.cookies_cream * unitPrice)}</span></div>`);
+        if (state.flavors.keju) lines.push(`<div class="receipt-line"><span>Cheesecuit x${state.flavors.keju}</span><span>${fmtRp(state.flavors.keju * unitPrice)}</span></div>`);
         if (state.addons.ice_gel) lines.push(`<div class="receipt-line"><span>Ice Gel x${state.addons.ice_gel}</span><span>${fmtRp(state.addons.ice_gel * PRICES.ICE_GEL)}</span></div>`);
         if (state.addons.thermal_bag) lines.push(`<div class="receipt-line"><span>Thermal Bag x${state.addons.thermal_bag}</span><span>${fmtRp(state.addons.thermal_bag * PRICES.THERMAL_BAG)}</span></div>`);
         if (freeText !== '-') lines.push(`<div class="receipt-line"><span>Promo</span><strong style="color:var(--ok-text)">Free 1 Set</strong></div>`);
@@ -1937,10 +1937,10 @@
       function formatFlavorsShort(flavors) {
         const fl = flavors || {};
         const parts = [];
-        if (fl.strawberry) parts.push('Stw ' + fl.strawberry);
-        if (fl.keju) parts.push('Keju ' + fl.keju);
+        if (fl.coklat) parts.push('Choc ' + fl.coklat);
+        if (fl.strawberry) parts.push('Straw ' + fl.strawberry);
         if (fl.cookies_cream) parts.push('C&C ' + fl.cookies_cream);
-        if (fl.coklat) parts.push('Ckl ' + fl.coklat);
+        if (fl.keju) parts.push('Cheesecuit ' + fl.keju);
         return parts.join(' • ') || '-';
       }
 
@@ -1980,10 +1980,10 @@
         belumBtn.textContent = sum.countBelum > 0 ? ('Belum (' + sum.countBelum + ')') : 'Belum';
 
         const chipMeta = [
+          ['Chocolate', sum.flavors.coklat],
           ['Strawberry', sum.flavors.strawberry],
-          ['Keju', sum.flavors.keju],
-          ['C&C', sum.flavors.cookies_cream],
-          ['Coklat', sum.flavors.coklat],
+          ['Cookies n Cream', sum.flavors.cookies_cream],
+          ['Cheesecuit', sum.flavors.keju],
         ];
         const chipsHtml = chipMeta
           .filter((c) => c[1] > 0)
