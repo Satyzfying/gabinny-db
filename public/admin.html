@@ -1001,6 +1001,42 @@
       padding: 4px 6px;
     }
     .btn-logout:hover { color: var(--err-text); }
+    .btn-del-order {
+      border: none;
+      background: none;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 5px 8px;
+      margin-right: auto;
+    }
+    .btn-del-order:hover { color: var(--err-text); }
+    .del-confirm-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--err-bg);
+      border: 1px solid #ECC8D1;
+      border-radius: 11px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--err-text);
+    }
+    .btn-del-confirm {
+      border: none;
+      background: #9E2F49;
+      color: #FFFFFF;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-del-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -1448,6 +1484,8 @@
         markPaidRow: null,
         markPaidMethod: 'QRIS',
         markPaidBusy: false,
+        deleteRow: null,
+        deleteBusy: false,
         poStatus: 'OPEN',
         ownerWa: '',
       };
@@ -2158,9 +2196,21 @@
           const waBtnHtml = custWa
             ? `<a class="btn-wa-mini" href="https://wa.me/${encodeURIComponent(custWa)}" target="_blank" rel="noopener">WA</a>`
             : '';
+          const delBtnHtml = `<button type="button" class="btn-del-order" data-del-open="${o.row}">Hapus</button>`;
           const isMarkingThis = state.markPaidRow === o.row;
+          const isDeletingThis = state.deleteRow === o.row;
           let actionHtml = '';
-          if (o.status === 'Belum Lunas') {
+          if (isDeletingThis) {
+            actionHtml = `
+              <div class="del-confirm-box">
+                <span>Hapus pesanan ini?</span>
+                <div class="mark-paid-actions">
+                  <button type="button" class="btn-mp-cancel" data-del-cancel="1">Batal</button>
+                  <button type="button" class="btn-del-confirm" data-del-confirm="${o.row}" data-del-nama="${escapeHtml(o.nama)}"${state.deleteBusy ? ' disabled' : ''}>${state.deleteBusy ? 'Menghapus...' : 'Hapus'}</button>
+                </div>
+              </div>
+            `;
+          } else if (o.status === 'Belum Lunas') {
             if (isMarkingThis) {
               const methodButtons = ['QRIS', 'TF', 'Cash'].map((m) =>
                 `<button type="button" class="mp-pill${state.markPaidMethod === m ? ' active' : ''}" data-mp-method="${m}">${m}</button>`
@@ -2175,10 +2225,10 @@
                 </div>
               `;
             } else {
-              actionHtml = `<div class="card-actions-bar">${waBtnHtml}<button type="button" class="btn-mark-paid" data-mp-open="${o.row}" data-mp-default-pay="${escapeHtml(o.pembayaran === 'TF' || o.pembayaran === 'Cash' ? o.pembayaran : 'QRIS')}">Tandai Lunas</button></div>`;
+              actionHtml = `<div class="card-actions-bar">${delBtnHtml}${waBtnHtml}<button type="button" class="btn-mark-paid" data-mp-open="${o.row}" data-mp-default-pay="${escapeHtml(o.pembayaran === 'TF' || o.pembayaran === 'Cash' ? o.pembayaran : 'QRIS')}">Tandai Lunas</button></div>`;
             }
-          } else if (waBtnHtml) {
-            actionHtml = `<div class="card-actions-bar">${waBtnHtml}</div>`;
+          } else {
+            actionHtml = `<div class="card-actions-bar">${delBtnHtml}${waBtnHtml}</div>`;
           }
 
           return `
@@ -2279,6 +2329,26 @@
           showToast('Gagal: ' + err.message, 4600);
         } finally {
           state.markPaidBusy = false;
+          renderRekapUI();
+        }
+      }
+
+      async function confirmDeleteOrder(row, expectedNama) {
+        if (state.deleteBusy) return;
+        state.deleteBusy = true;
+        renderRekapUI();
+        try {
+          await apiFetch('/api/admin/orders/delete', {
+            method: 'POST',
+            body: { row: row, expected_nama: expectedNama },
+          });
+          state.deleteRow = null;
+          showToast('Pesanan dihapus.');
+          await loadRekapOrders(false);
+        } catch (err) {
+          showToast('Gagal: ' + err.message, 4600);
+        } finally {
+          state.deleteBusy = false;
           renderRekapUI();
         }
       }
@@ -2432,8 +2502,26 @@
         });
 
         $('rekap-list').addEventListener('click', (e) => {
+          const delOpenBtn = e.target.closest('[data-del-open]');
+          if (delOpenBtn) {
+            state.markPaidRow = null;
+            state.deleteRow = parseInt(delOpenBtn.dataset.delOpen, 10);
+            renderRekapUI();
+            return;
+          }
+          if (e.target.closest('[data-del-cancel]')) {
+            state.deleteRow = null;
+            renderRekapUI();
+            return;
+          }
+          const delConfirmBtn = e.target.closest('[data-del-confirm]');
+          if (delConfirmBtn) {
+            confirmDeleteOrder(parseInt(delConfirmBtn.dataset.delConfirm, 10), delConfirmBtn.dataset.delNama);
+            return;
+          }
           const openBtn = e.target.closest('[data-mp-open]');
           if (openBtn) {
+            state.deleteRow = null;
             state.markPaidRow = parseInt(openBtn.dataset.mpOpen, 10);
             state.markPaidMethod = openBtn.dataset.mpDefaultPay || 'QRIS';
             renderRekapUI();
