@@ -315,7 +315,12 @@ export default {
       return jsonRes({ ok: false, error: 'API endpoint tidak ditemukan.' }, 404);
     }
 
-    // 2. Route /admin and /admin/ cleanly to /admin.html
+    // 2. Route / and /admin cleanly without trailing-slash redirect loops
+    if (path === '/') {
+      const homeUrl = new URL('/index.html', url.origin);
+      return env.ASSETS.fetch(new Request(homeUrl.toString(), request));
+    }
+
     if (path === '/admin' || path === '/admin/') {
       const adminUrl = new URL('/admin.html', url.origin);
       const assetRes = await env.ASSETS.fetch(new Request(adminUrl.toString(), request));
