@@ -361,6 +361,35 @@
     .btn-admin-entry:hover { opacity: 0.88; }
     .btn-admin-entry:active { transform: scale(0.98); }
 
+    .last-order-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+    }
+    .last-order-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-dismiss-mini {
+      border: none;
+      background: none;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
     .link-btn {
       border: none;
       background: none;
@@ -452,6 +481,14 @@
         <span id="po-pill-text">Memuat...</span>
       </div>
     </header>
+
+    <div id="last-order-bar" class="last-order-bar hidden">
+      <span>Pesanan terakhirmu: <strong id="last-order-label"></strong></span>
+      <div class="last-order-actions">
+        <button type="button" id="btn-view-last-order" class="link-btn">Lihat</button>
+        <button type="button" id="btn-dismiss-last-order" class="btn-dismiss-mini" aria-label="Tutup">&times;</button>
+      </div>
+    </div>
 
     <!-- LOADING STATE -->
     <section id="view-loading" class="card state-card">
@@ -700,11 +737,46 @@
         toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
       }
 
+      const LAST_ORDER_KEY = 'gabinny_last_order';
+
+      function saveLastOrder(res) {
+        try { window.localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(res)); } catch (_) {}
+      }
+
+      function readLastOrder() {
+        try {
+          const parsed = JSON.parse(window.localStorage.getItem(LAST_ORDER_KEY) || 'null');
+          return (parsed && parsed.order_id && parsed.nama) ? parsed : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function clearLastOrder() {
+        try { window.localStorage.removeItem(LAST_ORDER_KEY); } catch (_) {}
+      }
+
+      function renderLastOrderBar() {
+        const bar = $('last-order-bar');
+        const last = readLastOrder();
+        if (!last) {
+          bar.classList.add('hidden');
+          return;
+        }
+        $('last-order-label').textContent = last.order_id + ' • ' + fmtRp(last.total_bayar);
+        bar.classList.remove('hidden');
+      }
+
       function showView(viewId) {
         ['view-loading', 'view-error', 'view-closed', 'view-form', 'view-success'].forEach((id) => {
           $(id).classList.toggle('hidden', id !== viewId);
         });
         $('mobile-sticky').classList.toggle('hidden', viewId !== 'view-form');
+        if (viewId === 'view-form' || viewId === 'view-closed') {
+          renderLastOrderBar();
+        } else {
+          $('last-order-bar').classList.add('hidden');
+        }
       }
 
       function getTotalPcs() {
@@ -931,8 +1003,10 @@
           if (fl[k]) lines.push(`<div class="receipt-line"><span>${FLAVOR_LABELS[k]} &times; ${fl[k]}</span><span>${fmtRp(fl[k] * res.harga_pcs)}</span></div>`);
         });
         const ad = res.addons || {};
-        if (ad.ice_gel) lines.push(`<div class="receipt-line"><span>Ice Gel &times; ${ad.ice_gel}</span><span>${fmtRp(ad.ice_gel * state.config.price_ice_gel)}</span></div>`);
-        if (ad.thermal_bag) lines.push(`<div class="receipt-line"><span>Thermal Bag &times; ${ad.thermal_bag}</span><span>${fmtRp(ad.thermal_bag * state.config.price_thermal_bag)}</span></div>`);
+        const iceGelPrice = (state.config && state.config.price_ice_gel) || 2000;
+        const thermalBagPrice = (state.config && state.config.price_thermal_bag) || 3000;
+        if (ad.ice_gel) lines.push(`<div class="receipt-line"><span>Ice Gel &times; ${ad.ice_gel}</span><span>${fmtRp(ad.ice_gel * iceGelPrice)}</span></div>`);
+        if (ad.thermal_bag) lines.push(`<div class="receipt-line"><span>Thermal Bag &times; ${ad.thermal_bag}</span><span>${fmtRp(ad.thermal_bag * thermalBagPrice)}</span></div>`);
         if (res.free_text && res.free_text !== '-') lines.push(`<div class="receipt-line"><span>Bonus</span><strong style="color:var(--ok-text);">${escapeHtml(res.free_text)}</strong></div>`);
         lines.push('<div class="receipt-divider"></div>');
         lines.push(`<div class="receipt-line"><span>Metode Bayar</span><strong>${escapeHtml(res.pembayaran)} (Belum Lunas)</strong></div>`);
@@ -951,6 +1025,7 @@
           waBtn.classList.add('hidden');
         }
 
+        saveLastOrder(res);
         state.requestId = null;
         showView('view-success');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1016,6 +1091,16 @@
           resetForm();
           showView('view-form');
           window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        $('btn-view-last-order').addEventListener('click', () => {
+          const last = readLastOrder();
+          if (last) renderSuccess(last);
+        });
+
+        $('btn-dismiss-last-order').addEventListener('click', () => {
+          clearLastOrder();
+          renderLastOrderBar();
         });
       }
 
