@@ -349,6 +349,28 @@
     .btn-wa:hover { background: var(--wa-hover); }
     .btn-primary:active:not(:disabled), .btn-wa:active { transform: scale(0.985); }
 
+    .admin-link-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 14px;
+    }
+    .btn-admin-entry {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #111111;
+      color: #FFFFFF;
+      text-decoration: none;
+      font-family: "Poppins", "Nunito Sans", sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 9px 18px;
+      transition: opacity 0.14s, transform 0.08s;
+    }
+    .btn-admin-entry:hover { opacity: 0.88; }
+    .btn-admin-entry:active { transform: scale(0.98); }
+
     .link-btn {
       border: none;
       background: none;
@@ -608,6 +630,9 @@
 
             <button type="button" id="btn-submit-desktop" class="btn-primary full mt-16" disabled>Pesan Sekarang</button>
             <p class="muted-xs mt-8" style="text-align:center; margin-bottom:0;">Setelah pesan, kamu diarahkan ke WhatsApp untuk konfirmasi pembayaran.</p>
+            <div class="admin-link-wrap">
+              <a href="/admin" class="btn-admin-entry">This Button is For Admins Only &lt;3</a>
+            </div>
           </div>
         </aside>
       </div>
