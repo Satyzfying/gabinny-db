@@ -1432,7 +1432,32 @@
         });
       }
 
+      function applyHashSetup() {
+        const raw = window.location.hash || '';
+        if (!raw || raw.length < 2) return false;
+        const params = new URLSearchParams(raw.slice(1));
+        const hashUrl = (params.get('url') || '').trim();
+        const hashToken = (params.get('token') || '').trim();
+        if (!hashUrl && !hashToken) return false;
+
+        let changed = false;
+        if (hashUrl && /^https:\/\/script\.google\.com\/macros\/s\/[^/\s]+\/exec$/i.test(hashUrl)) {
+          store.set(STORAGE_KEYS.URL, hashUrl);
+          changed = true;
+        }
+        if (hashToken) {
+          store.set(STORAGE_KEYS.TOKEN, hashToken);
+          changed = true;
+        }
+
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+        return changed;
+      }
+
       function init() {
+        const hashSaved = applyHashSetup();
         const cfg = getConfig();
         $('cfg-url').value = cfg.url;
         $('cfg-token').value = cfg.token;
@@ -1442,6 +1467,10 @@
         renderOrderForm();
         renderQueueUI();
         pingSilently();
+
+        if (hashSaved) {
+          showToast('Koneksi otomatis tersimpan.', 3600);
+        }
 
         if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
