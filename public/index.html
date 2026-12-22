@@ -662,7 +662,7 @@
 
     <!-- SUCCESS VIEW -->
     <section id="view-success" class="card success-card hidden">
-      <div class="success-badge">Pesanan Tercatat &bull; <span id="ok-order-id">GBN</span></div>
+      <div class="success-badge">Pesanan Tercatat</div>
       <h2 class="success-title">Terima kasih, <span id="ok-name"></span>!</h2>
       <p class="success-sub">Pesananmu sudah masuk ke daftar <strong><span id="ok-batch"></span></strong>. Langkah terakhir, klik tombol WhatsApp di bawah untuk verifikasi pembayaran.</p>
 
@@ -758,7 +758,7 @@
           bar.classList.add('hidden');
           return;
         }
-        $('last-order-label').textContent = last.order_id + ' • ' + fmtRp(last.total_bayar);
+        $('last-order-label').textContent = (last.total_pcs ? last.total_pcs + ' pcs • ' : '') + fmtRp(last.total_bayar);
         bar.classList.remove('hidden');
       }
 
@@ -978,7 +978,6 @@
       }
 
       function renderSuccess(res) {
-        $('ok-order-id').textContent = res.order_id;
         $('ok-name').textContent = res.nama;
         $('ok-batch').textContent = res.batch;
 
