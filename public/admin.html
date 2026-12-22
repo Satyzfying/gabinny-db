@@ -1357,19 +1357,14 @@
               </div>
 
               <div class="card">
-                <span class="card-title">WhatsApp &amp; Pengumuman</span>
+                <span class="card-title">WhatsApp</span>
 
                 <div class="field mt-12">
                   <label for="cfg-owner-wa">No. WA Verifikasi Bayar</label>
                   <input id="cfg-owner-wa" type="tel" inputmode="tel" placeholder="081234567890" autocomplete="off" />
                 </div>
 
-                <div class="field mt-12">
-                  <label for="cfg-announcement">Pengumuman PO <span style="font-weight:400;">(opsional)</span></label>
-                  <input id="cfg-announcement" type="text" placeholder="mis. Estimasi ambil Sabtu 28 Des" autocomplete="off" maxlength="160" />
-                </div>
-
-                <button type="button" id="btn-save-info" class="btn-primary full mt-16">Simpan Info</button>
+                <button type="button" id="btn-save-info" class="btn-primary full mt-16">Simpan WhatsApp</button>
                 <div id="info-status-banner" class="banner hidden"></div>
               </div>
             </div>
@@ -1455,7 +1450,6 @@
         markPaidBusy: false,
         poStatus: 'OPEN',
         ownerWa: '',
-        announcement: '',
       };
 
       const VALID_BELANJA_KATEGORI = [
@@ -1715,13 +1709,11 @@
           if (res.batches) syncBatchesFromServer(res.batches);
           state.poStatus = res.po_status === 'CLOSED' ? 'CLOSED' : 'OPEN';
           state.ownerWa = res.owner_wa || '';
-          state.announcement = res.announcement || '';
           if (res.active_batch) {
             store.set(STORAGE_KEYS.BATCH, res.active_batch);
             populateBatchDropdowns(res.active_batch);
           }
           $('cfg-owner-wa').value = state.ownerWa;
-          $('cfg-announcement').value = state.announcement;
           renderPoStatusPills();
           renderOrderForm();
         } catch (_) {}
@@ -2496,7 +2488,6 @@
           const btn = $('btn-save-info');
           const box = $('info-status-banner');
           const nextWa = $('cfg-owner-wa').value.trim();
-          const nextAnn = $('cfg-announcement').value.trim();
           btn.disabled = true;
           btn.textContent = 'Menyimpan...';
           box.className = 'banner hidden';
@@ -2505,23 +2496,20 @@
               method: 'POST',
               body: {
                 owner_wa: nextWa,
-                announcement: nextAnn,
               },
             });
             state.ownerWa = res.owner_wa || '';
-            state.announcement = res.announcement || '';
             $('cfg-owner-wa').value = state.ownerWa;
-            $('cfg-announcement').value = state.announcement;
-            box.textContent = 'Info tersimpan!';
+            box.textContent = 'No. WA tersimpan!';
             box.className = 'banner ok';
-            showToast('WhatsApp & pengumuman tersimpan!');
+            showToast('No. WA verifikasi tersimpan!');
           } catch (err) {
             box.textContent = 'Gagal: ' + err.message;
             box.className = 'banner err';
             showToast('Gagal: ' + err.message, 4600);
           } finally {
             btn.disabled = false;
-            btn.textContent = 'Simpan Info';
+            btn.textContent = 'Simpan WhatsApp';
           }
         });
 

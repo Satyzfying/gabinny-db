@@ -122,16 +122,6 @@
     .status-pill.closed { background: var(--surface-alt); color: var(--muted); border-color: var(--border); }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
-    .announcement-bar {
-      background: #FFF8FA;
-      border: 1px solid #ECCAD4;
-      color: var(--text);
-      border-radius: 13px;
-      padding: 10px 14px;
-      font-size: 13px;
-      margin-bottom: 14px;
-    }
-
     /* ================= LAYOUT & CARDS ================= */
     .order-grid {
       display: grid;
@@ -462,8 +452,6 @@
         <span id="po-pill-text">Memuat...</span>
       </div>
     </header>
-
-    <div id="announcement-bar" class="announcement-bar hidden"></div>
 
     <!-- LOADING STATE -->
     <section id="view-loading" class="card state-card">
@@ -858,17 +846,9 @@
           $('po-pill').className = 'status-pill ' + (isOpen ? 'open' : 'closed');
           $('po-pill-text').textContent = data.active_batch + (isOpen ? ' • Buka' : ' • Tutup');
 
-          const annEl = $('announcement-bar');
-          if (data.announcement) {
-            annEl.textContent = data.announcement;
-            annEl.classList.remove('hidden');
-          } else {
-            annEl.classList.add('hidden');
-          }
-
           if (!isOpen) {
             $('closed-title').textContent = data.active_batch + ' sedang ditutup';
-            $('closed-sub').textContent = data.announcement || 'Terima kasih sudah mampir! Tunggu pembukaan batch berikutnya ya.';
+            $('closed-sub').textContent = 'Terima kasih sudah mampir! Tunggu pembukaan batch berikutnya ya.';
             const waLink = $('closed-wa-link');
             if (data.owner_wa) {
               waLink.href = 'https://wa.me/' + encodeURIComponent(data.owner_wa) + '?text=' + encodeURIComponent('Halo gabinny, kapan ' + data.active_batch + ' / batch selanjutnya dibuka?');
