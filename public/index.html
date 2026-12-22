@@ -1293,7 +1293,35 @@
         BATCH: 'gabinny_v2_default_batch',
         BATCH_LIST: 'gabinny_v2_batch_list',
         QUEUE: 'gabinny_v2_offline_queue',
+        ORDERS_CACHE: 'gabinny_v2_orders_cache',
       };
+
+      const DEMO_ORDERS = [
+        {
+          row: 2, batch: 'PO Batch 2', tipe: 'PO', nama: 'Rina (Contoh)',
+          flavors: { strawberry: 2, keju: 1, cookies_cream: 2, coklat: 0 },
+          addon: 0, harga_pcs: 12000, promo: 'Free 1 Set', pembayaran: 'QRIS',
+          status: 'Lunas', note: 'Ambil sore jam 16.00', total_pcs: 5, total_bayar: 60000,
+        },
+        {
+          row: 3, batch: 'PO Batch 2', tipe: 'PO', nama: 'Budi (Contoh)',
+          flavors: { strawberry: 1, keju: 0, cookies_cream: 0, coklat: 2 },
+          addon: 5000, harga_pcs: 12000, promo: '-', pembayaran: 'Cash',
+          status: 'Belum Lunas', note: 'Tambah 1 Ice Gel + Thermal Bag', total_pcs: 3, total_bayar: 41000,
+        },
+        {
+          row: 4, batch: 'PO Batch 2', tipe: 'Lainnya', nama: 'Internal (Contoh)',
+          flavors: { strawberry: 0, keju: 1, cookies_cream: 0, coklat: 0 },
+          addon: 0, harga_pcs: 0, promo: '-', pembayaran: '-',
+          status: 'Bukan Transaksi', note: '[Internal] Tes rasa', total_pcs: 1, total_bayar: 0,
+        },
+        {
+          row: 5, batch: 'PO Batch 1', tipe: 'PO', nama: 'Sari (Contoh)',
+          flavors: { strawberry: 1, keju: 1, cookies_cream: 1, coklat: 1 },
+          addon: 0, harga_pcs: 10000, promo: '-', pembayaran: 'TF',
+          status: 'Lunas', note: '-', total_pcs: 4, total_bayar: 40000,
+        },
+      ];
 
       const state = {
         activeTab: 'input',
@@ -1473,6 +1501,7 @@
         if (okCount > 0) {
           showToast(okCount + ' order tersinkron ke Sheets!');
           pingSilently();
+          if (state.activeTab === 'rekap') loadRekapOrders(true);
         } else {
           showToast('Sinkronisasi gagal. Cek koneksi atau URL.', 4000);
         }
@@ -1669,6 +1698,9 @@
           showToast('Tersimpan baris ' + res.row + ' (' + res.total_pcs + ' pcs • ' + fmtRp(res.total_bayar) + ')', 4200);
           resetOrderForm();
           pingSilently();
+          if (state.rekapSource === 'live' || state.rekapSource === 'cache') {
+            loadRekapOrders(false);
+          }
         } catch (err) {
           if (!navigator.onLine || String(err.message).toLowerCase().includes('fetch') || String(err.message).toLowerCase().includes('network')) {
             enqueueOffline('create_order', payload, payload.nama + ' (' + totalPcs + ' pcs)');
@@ -1694,6 +1726,9 @@
           panel.classList.toggle('active', panel.id === 'tab-' + tab);
         });
         $('mobile-sticky-order').classList.toggle('hidden', tab !== 'input');
+        if (tab === 'rekap') {
+          loadRekapOrders(false);
+        }
       }
 
       function isValidIsoDate(str) {
@@ -2012,6 +2047,61 @@
         }).join('');
       }
 
+      function hydrateRekapFromCache() {
+        try {
+          const raw = JSON.parse(store.get(STORAGE_KEYS.ORDERS_CACHE) || 'null');
+          if (raw && Array.isArray(raw.orders)) {
+            state.rekapOrders = raw.orders;
+            state.rekapUpdatedAt = raw.updatedAt || '';
+            state.rekapSource = 'cache';
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      async function loadRekapOrders(showSuccessToast) {
+        const errEl = $('rekap-error');
+        errEl.classList.add('hidden');
+
+        if (!isLiveMode()) {
+          state.rekapOrders = DEMO_ORDERS.slice();
+          state.rekapSource = 'demo';
+          state.rekapUpdatedAt = '';
+          state.rekapLoading = false;
+          renderRekapUI();
+          if (showSuccessToast) showToast('Mode Demo — tampilkan data contoh.');
+          return;
+        }
+
+        if (state.rekapOrders.length === 0 || state.rekapSource === 'demo') {
+          hydrateRekapFromCache();
+        }
+        state.rekapLoading = true;
+        $('btn-rekap-refresh').disabled = true;
+        renderRekapUI();
+
+        try {
+          const res = await callGas('list_orders');
+          const orders = Array.isArray(res.orders) ? res.orders : [];
+          const nowLabel = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          state.rekapOrders = orders;
+          state.rekapSource = 'live';
+          state.rekapUpdatedAt = nowLabel;
+          store.set(STORAGE_KEYS.ORDERS_CACHE, JSON.stringify({ orders, updatedAt: nowLabel }));
+          syncBatchesFromServer(res.batches);
+          if (showSuccessToast) showToast('Rekap diperbarui (' + orders.length + ' order).');
+        } catch (err) {
+          errEl.textContent = 'Gagal memuat rekap: ' + err.message;
+          errEl.classList.remove('hidden');
+          if (state.rekapSource === 'live') state.rekapSource = 'cache';
+        } finally {
+          state.rekapLoading = false;
+          $('btn-rekap-refresh').disabled = false;
+          renderRekapUI();
+        }
+      }
+
       function renderCredsUI(forceOpen) {
         const connected = isLiveMode();
         const showInputs = Boolean(forceOpen) || !connected;
@@ -2122,6 +2212,7 @@
           state.rekapBatch = $('rekap-batch').value;
           renderRekapUI();
         });
+        $('btn-rekap-refresh').addEventListener('click', () => loadRekapOrders(true));
         $('rekap-search').addEventListener('input', () => {
           state.rekapQuery = $('rekap-search').value;
           renderRekapUI();
@@ -2169,6 +2260,7 @@
           renderOrderForm();
           showToast('Tersimpan!');
           pingSilently();
+          if (state.activeTab === 'rekap') loadRekapOrders(false);
         });
 
         $('btn-test-conn').addEventListener('click', async () => {
@@ -2236,6 +2328,13 @@
         renderCredsUI(false);
         renderOrderForm();
         renderQueueUI();
+        if (!isLiveMode()) {
+          state.rekapOrders = DEMO_ORDERS.slice();
+          state.rekapSource = 'demo';
+        } else {
+          hydrateRekapFromCache();
+        }
+        renderRekapUI();
         pingSilently();
 
         if (hashSaved) {
