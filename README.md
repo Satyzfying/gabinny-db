@@ -1,26 +1,30 @@
 # gabinny-db
 
-Frontend PWA statis (zero-build) untuk **gabinny Quick-Ops V2**, di-deploy lewat Cloudflare Pages.
+Web pemesanan pelanggan (`/`) dan Quick-Ops admin (`/admin`) untuk **gabinny**, berjalan di atas **Cloudflare Workers + Static Assets** dengan Google Sheets **`Keuangan Gabinny V2`** sebagai single source of truth.
 
 ## Struktur Repository
 
 ```text
 gabinny-db/
-└── public/                 # Output directory Cloudflare Pages
-    ├── index.html          # Web App V2 (Order & Pengaturan)
+├── wrangler.jsonc          # Konfigurasi Cloudflare Worker & Static Assets
+├── src/
+│   └── worker.js           # Proxy API aman (menu live, order publik, auth HMAC /admin)
+└── public/
+    ├── index.html          # Halaman pemesanan pelanggan (/)
+    ├── admin.html          # Quick-Ops Admin (/admin — Order, Rekap, Belanja, Pengaturan)
     ├── manifest.json       # Konfigurasi PWA
-    ├── sw.js               # Service Worker
+    ├── sw.js               # Service Worker (bypass /api/*)
     └── assets/             # Wordmark SVG, maskot & ikon PWA
 ```
 
 *(Skrip Google Apps Script dan dokumentasi internal disimpan lokal di luar repository.)*
 
-## Deploy (Cloudflare Pages)
+## Worker Secrets (Wajib di Dashboard Cloudflare)
 
-- **Build command:** *(kosong)*
-- **Build output directory:** `public`
+Di **Workers & Pages → `gabinny-web-db` → Settings → Variables and Secrets**, tambahkan sebagai **Secret**:
 
-## Koneksi & Keamanan
+- `GAS_EXEC_URL` — Web App URL Google Apps Script (berakhiran `/exec`)
+- `API_TOKEN` — Token rahasia yang sama dengan `Script Properties` (`API_TOKEN`) di Apps Script
+- `ADMIN_PIN` *(opsional)* — PIN login khusus `/admin` (bila kosong, otomatis memakai `API_TOKEN`)
 
-- Tidak ada Web App URL, Spreadsheet ID, maupun PIN/token yang disimpan di repository.
-- Kredensial diisi lewat tab **Pengaturan** di aplikasi dan disimpan lokal di browser masing-masing perangkat (`localStorage`).
+Tidak ada URL `/exec`, token, PIN, maupun nomor WhatsApp pemilik yang disimpan di repository ini.

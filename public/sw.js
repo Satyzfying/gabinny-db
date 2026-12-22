@@ -1,15 +1,14 @@
-const CACHE_NAME = 'gabinny-ops-v2-1';
+const CACHE_NAME = 'gabinny-ops-v3-0';
 const PRECACHE_ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './assets/gabinny.svg',
-  './assets/mascot.png',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
-  './assets/icon-maskable-512.png',
-  './assets/apple-touch-icon.png',
-  './assets/favicon-32.png',
+  '/',
+  '/manifest.json',
+  '/assets/gabinny.svg',
+  '/assets/mascot.png',
+  '/assets/icon-192.png',
+  '/assets/icon-512.png',
+  '/assets/icon-maskable-512.png',
+  '/assets/apple-touch-icon.png',
+  '/assets/favicon-32.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -35,19 +34,22 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Jangan cache request lintas origin (Google Apps Script /exec, Google Fonts, dll.)
+  // Jangan cache request lintas origin maupun endpoint API live
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
-  // Network-first untuk HTML agar pembaruan deploy langsung terbaca
-  if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
+  // Network-first untuk HTML (/ dan /admin) agar deploy & status selalu segar
+  if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          if (res.ok && !url.pathname.startsWith('/admin')) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match('/'))
     );
     return;
   }
