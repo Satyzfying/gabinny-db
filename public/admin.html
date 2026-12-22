@@ -1034,13 +1034,13 @@
       </div>
 
       <nav class="side-nav" role="tablist">
-        <button type="button" class="nav-item active" data-tab="input">
-          <span class="nav-icon" aria-hidden="true">+</span>
-          <span>Order</span>
-        </button>
-        <button type="button" class="nav-item" data-tab="rekap">
+        <button type="button" class="nav-item active" data-tab="rekap">
           <span class="nav-icon" aria-hidden="true">=</span>
           <span>Rekap</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="input">
+          <span class="nav-icon" aria-hidden="true">+</span>
+          <span>Order</span>
         </button>
         <button type="button" class="nav-item" data-tab="belanja">
           <span class="nav-icon" aria-hidden="true">#</span>
@@ -1052,13 +1052,6 @@
           <span id="nav-badge-queue" class="nav-badge warn hidden">0</span>
         </button>
       </nav>
-
-      <div class="sidebar-footer">
-        <button type="button" id="side-mode-pill" class="status-card live">
-          <span class="status-dot"></span>
-          <span id="side-mode-title" class="status-title">Memuat...</span>
-        </button>
-      </div>
     </aside>
 
     <!-- MAIN CONTENT WRAPPER -->
@@ -1073,14 +1066,13 @@
         </div>
         <div class="header-badges">
           <button type="button" id="mobile-queue-pill" class="queue-pill hidden">0 Offline</button>
-          <button type="button" id="mobile-slot-pill" class="slot-pill connected">Live</button>
         </div>
       </header>
 
       <!-- MOBILE & TABLET TOP TAB BAR (< 1024px) -->
       <nav class="top-tabs" role="tablist">
-        <button type="button" class="top-tab active" data-tab="input">Order</button>
-        <button type="button" class="top-tab" data-tab="rekap">Rekap</button>
+        <button type="button" class="top-tab active" data-tab="rekap">Rekap</button>
+        <button type="button" class="top-tab" data-tab="input">Order</button>
         <button type="button" class="top-tab" data-tab="belanja">Belanja</button>
         <button type="button" class="top-tab" data-tab="settings">Pengaturan</button>
       </nav>
@@ -1094,7 +1086,7 @@
         <!-- ============================================================ -->
         <!-- TAB 1: INPUT ORDER -->
         <!-- ============================================================ -->
-        <section id="tab-input" class="tab-panel active">
+        <section id="tab-input" class="tab-panel">
           <div class="split-layout">
             <div class="col-main">
               <div class="card">
@@ -1253,7 +1245,7 @@
         <!-- ============================================================ -->
         <!-- TAB 2: REKAP ORDER PER BATCH -->
         <!-- ============================================================ -->
-        <section id="tab-rekap" class="tab-panel">
+        <section id="tab-rekap" class="tab-panel active">
           <div class="rekap-shell">
             <div class="card">
               <div class="rekap-controls">
@@ -1433,7 +1425,7 @@
 
       const state = {
         authenticated: false,
-        activeTab: 'input',
+        activeTab: 'rekap',
         tipeOrder: 'PO',
         pembayaran: 'QRIS',
         status: 'Lunas',
@@ -1677,17 +1669,7 @@
         return data;
       }
 
-      function updateConnectionIndicators(pingRes) {
-        const sideCard = $('side-mode-pill');
-        sideCard.classList.add('live');
-        sideCard.classList.remove('demo');
-        const label = (pingRes && typeof pingRes.orderCount === 'number')
-          ? ('Live • ' + pingRes.orderCount + ' order')
-          : 'Live';
-        $('side-mode-title').textContent = label;
-        $('mobile-slot-pill').textContent = label;
-        $('mobile-slot-pill').classList.add('connected');
-      }
+      function updateConnectionIndicators() {}
 
       function syncBatchesFromServer(serverBatches) {
         if (!Array.isArray(serverBatches) || serverBatches.length === 0) return;
@@ -2328,8 +2310,6 @@
         document.querySelectorAll('.nav-item, .top-tab').forEach((btn) => {
           btn.addEventListener('click', () => switchTab(btn.dataset.tab));
         });
-        $('side-mode-pill').addEventListener('click', () => switchTab('settings'));
-        $('mobile-slot-pill').addEventListener('click', () => switchTab('settings'));
         $('mobile-queue-pill').addEventListener('click', () => switchTab('settings'));
 
         $('input-batch').addEventListener('change', () => {
@@ -2548,7 +2528,7 @@
         renderQueueUI();
         hydrateRekapFromCache();
         renderRekapUI();
-        await Promise.all([pingSilently(), loadAdminSettings()]);
+        await Promise.all([loadAdminSettings(), loadRekapOrders(false)]);
       }
 
       async function init() {
