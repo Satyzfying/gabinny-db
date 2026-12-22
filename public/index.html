@@ -141,7 +141,7 @@
 
     .top-tabs {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       position: sticky;
@@ -220,6 +220,7 @@
     input[type="number"],
     input[type="url"],
     input[type="password"],
+    textarea,
     select {
       width: 100%;
       min-height: 44px;
@@ -511,6 +512,46 @@
       .sticky-panel { position: sticky; top: 64px; }
     }
 
+    .tsv-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      min-height: 132px;
+      resize: vertical;
+      white-space: pre;
+      padding: 10px 12px;
+    }
+    .tsv-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .tsv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .tsv-table th,
+    .tsv-table td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .tsv-table th {
+      background: #FAF6F2;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .tsv-table td.num,
+    .tsv-table th.num { text-align: right; }
+    .tsv-table tr:last-child td { border-bottom: none; }
+    .tsv-table tfoot td {
+      font-weight: 700;
+      background: #FAF6F2;
+    }
+
     /* ================= LAPTOP / DESKTOP (>= 1024px) ================= */
     @media (min-width: 1024px) {
       .mobile-header, .top-tabs { display: none; }
@@ -624,6 +665,10 @@
           <span class="nav-icon" aria-hidden="true">+</span>
           <span>Order</span>
         </button>
+        <button type="button" class="nav-item" data-tab="belanja">
+          <span class="nav-icon" aria-hidden="true">#</span>
+          <span>Belanja</span>
+        </button>
         <button type="button" class="nav-item" data-tab="settings">
           <span class="nav-icon" aria-hidden="true">*</span>
           <span>Pengaturan</span>
@@ -658,6 +703,7 @@
       <!-- MOBILE & TABLET TOP TAB BAR (< 1024px) -->
       <nav class="top-tabs" role="tablist">
         <button type="button" class="top-tab active" data-tab="input">Order</button>
+        <button type="button" class="top-tab" data-tab="belanja">Belanja</button>
         <button type="button" class="top-tab" data-tab="settings">Pengaturan</button>
       </nav>
 
@@ -836,7 +882,30 @@
         </section>
 
         <!-- ============================================================ -->
-        <!-- TAB 2: PENGATURAN & ANTREAN OFFLINE -->
+        <!-- TAB 2: QUICK PASTE TSV BELANJA -->
+        <!-- ============================================================ -->
+        <section id="tab-belanja" class="tab-panel">
+          <div class="card" style="max-width: 920px;">
+            <span class="card-title">Quick Paste TSV Belanja</span>
+            <div class="muted-xs mt-12">Tempel output TSV 8 kolom (tab) dari Gemini App: Tanggal | Toko | Item | Kategori | Qty | Satuan | Harga Satuan | Catatan</div>
+
+            <div class="field mt-12">
+              <textarea id="belanja-tsv" class="tsv-input" placeholder="2026-12-22&#9;CV Fenny Bersama&#9;Kis Whip Cream 300gr&#9;Bahan Baku&#9;1&#9;pcs&#9;34350&#9;Batch 4" spellcheck="false"></textarea>
+            </div>
+
+            <div class="btn-row mt-12">
+              <button type="button" id="btn-belanja-preview" class="btn-secondary flex-1">Preview</button>
+              <button type="button" id="btn-belanja-submit" class="btn-primary flex-1" disabled>Kirim ke Belanja</button>
+            </div>
+
+            <div id="belanja-errors" class="banner err hidden"></div>
+            <div id="belanja-status" class="banner ok hidden"></div>
+            <div id="belanja-preview-wrap" class="tsv-table-wrap hidden mt-12"></div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 3: PENGATURAN & ANTREAN OFFLINE -->
         <!-- ============================================================ -->
         <section id="tab-settings" class="tab-panel">
           <div id="settings-layout" class="split-layout">
@@ -952,7 +1021,17 @@
         addons: { ice_gel: 0, thermal_bag: 0 },
         orderSubmitting: false,
         orderReqId: null,
+        belanjaRows: [],
+        belanjaSubmitting: false,
+        belanjaReqId: null,
       };
+
+      const VALID_BELANJA_KATEGORI = [
+        'Bahan Baku',
+        'Kemasan & Promo',
+        'Peralatan (CapEx)',
+        'Uji Coba (R&D)',
+      ];
 
       const $ = (id) => document.getElementById(id);
 
@@ -1318,6 +1397,170 @@
         $('mobile-sticky-order').classList.toggle('hidden', tab !== 'input');
       }
 
+      function isValidIsoDate(str) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+        const p = str.split('-').map(Number);
+        const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+        return d.getUTCFullYear() === p[0] && (d.getUTCMonth() + 1) === p[1] && d.getUTCDate() === p[2];
+      }
+
+      function parseBelanjaTsv(rawText) {
+        const lines = String(rawText || '').split(/\r?\n/);
+        const rows = [];
+        const errors = [];
+        let rowNum = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (!line.trim()) continue;
+          rowNum++;
+
+          const cols = line.split('\t');
+          if (cols.length !== 8) {
+            errors.push('Baris ' + rowNum + ': ditemukan ' + cols.length + ' kolom (wajib tepat 8 kolom A:H dipisah Tab).');
+            continue;
+          }
+
+          const tanggal = cols[0].trim();
+          const toko = cols[1].trim() || '-';
+          const item = cols[2].trim();
+          const kategori = cols[3].trim();
+          const qtyStr = cols[4].trim();
+          const satuan = cols[5].trim() || 'Pcs';
+          const hargaStr = cols[6].trim();
+          const catatan = cols[7].trim() || '-';
+
+          const rowErrs = [];
+          if (!isValidIsoDate(tanggal)) rowErrs.push('Tanggal harus YYYY-MM-DD');
+          if (!item) rowErrs.push('Item wajib diisi');
+          if (!VALID_BELANJA_KATEGORI.includes(kategori)) rowErrs.push('Kategori tidak valid ("' + kategori + '")');
+          if (!/^\d+(\.\d{1,2})?$/.test(qtyStr) || Number(qtyStr) <= 0) rowErrs.push('Qty harus angka polos > 0 (maks 2 desimal, tanpa titik ribuan)');
+          if (!/^\d+$/.test(hargaStr) || Number(hargaStr) < 0) rowErrs.push('Harga Satuan harus bilangan bulat polos (tanpa Rp/titik ribuan)');
+
+          if (rowErrs.length > 0) {
+            errors.push('Baris ' + rowNum + ': ' + rowErrs.join('; ') + '.');
+            continue;
+          }
+
+          const qty = Number(qtyStr);
+          const harga = Number(hargaStr);
+          rows.push({
+            values: [tanggal, toko, item, kategori, qty, satuan, harga, catatan],
+            subtotal: qty * harga,
+          });
+        }
+
+        if (rowNum === 0) errors.push('Tempel minimal 1 baris TSV dulu.');
+        return { rows, errors };
+      }
+
+      function clearBelanjaPreview() {
+        state.belanjaRows = [];
+        state.belanjaReqId = null;
+        $('btn-belanja-submit').disabled = true;
+        $('belanja-preview-wrap').classList.add('hidden');
+        $('belanja-preview-wrap').innerHTML = '';
+        $('belanja-errors').classList.add('hidden');
+        $('belanja-errors').innerHTML = '';
+      }
+
+      function previewBelanjaTsv() {
+        $('belanja-status').classList.add('hidden');
+        const { rows, errors } = parseBelanjaTsv($('belanja-tsv').value);
+        const errEl = $('belanja-errors');
+        const wrapEl = $('belanja-preview-wrap');
+
+        if (errors.length > 0) {
+          state.belanjaRows = [];
+          state.belanjaReqId = null;
+          $('btn-belanja-submit').disabled = true;
+          errEl.innerHTML = errors.map((e) => '<div>• ' + escapeHtml(e) + '</div>').join('');
+          errEl.classList.remove('hidden');
+          wrapEl.classList.add('hidden');
+          wrapEl.innerHTML = '';
+          return;
+        }
+
+        errEl.classList.add('hidden');
+        errEl.innerHTML = '';
+        state.belanjaRows = rows;
+        state.belanjaReqId = uuid();
+
+        let total = 0;
+        const bodyHtml = rows.map((r) => {
+          total += r.subtotal;
+          const v = r.values;
+          return '<tr>'
+            + '<td>' + escapeHtml(v[0]) + '</td>'
+            + '<td>' + escapeHtml(v[1]) + '</td>'
+            + '<td>' + escapeHtml(v[2]) + '</td>'
+            + '<td>' + escapeHtml(v[3]) + '</td>'
+            + '<td class="num">' + escapeHtml(String(v[4])) + '</td>'
+            + '<td>' + escapeHtml(v[5]) + '</td>'
+            + '<td class="num">' + fmtRp(v[6]) + '</td>'
+            + '<td>' + escapeHtml(v[7]) + '</td>'
+            + '<td class="num">' + fmtRp(Math.round(r.subtotal)) + '</td>'
+            + '</tr>';
+        }).join('');
+
+        wrapEl.innerHTML = '<table class="tsv-table">'
+          + '<thead><tr><th>Tanggal</th><th>Toko</th><th>Item</th><th>Kategori</th><th class="num">Qty</th><th>Satuan</th><th class="num">Harga Satuan</th><th>Catatan</th><th class="num">Est. Subtotal</th></tr></thead>'
+          + '<tbody>' + bodyHtml + '</tbody>'
+          + '<tfoot><tr><td colspan="8">Total Estimasi (' + rows.length + ' baris)</td><td class="num">' + fmtRp(Math.round(total)) + '</td></tr></tfoot>'
+          + '</table>';
+        wrapEl.classList.remove('hidden');
+        $('btn-belanja-submit').disabled = false;
+      }
+
+      async function submitBelanjaTsv() {
+        if (state.belanjaSubmitting || state.belanjaRows.length === 0) return;
+
+        const { rows, errors } = parseBelanjaTsv($('belanja-tsv').value);
+        if (errors.length > 0) {
+          previewBelanjaTsv();
+          return;
+        }
+
+        const count = rows.length;
+        const estTotal = Math.round(rows.reduce((sum, r) => sum + r.subtotal, 0));
+
+        if (!isLiveMode()) {
+          $('belanja-tsv').value = '';
+          clearBelanjaPreview();
+          $('belanja-status').textContent = '[Demo] ' + count + ' baris belanja (' + fmtRp(estTotal) + ') siap dikirim saat mode Live.';
+          $('belanja-status').classList.remove('hidden');
+          showToast('[Demo] ' + count + ' baris belanja tervalidasi.');
+          return;
+        }
+
+        state.belanjaSubmitting = true;
+        $('btn-belanja-submit').disabled = true;
+        $('btn-belanja-submit').textContent = 'Mengirim...';
+        $('belanja-errors').classList.add('hidden');
+        $('belanja-status').classList.add('hidden');
+
+        try {
+          const res = await callGas('append_belanja', {
+            request_id: state.belanjaReqId || uuid(),
+            rows: rows.map((r) => r.values),
+          });
+          $('belanja-tsv').value = '';
+          clearBelanjaPreview();
+          const msg = res.count + ' baris berhasil masuk ke Belanja (baris ' + res.startRow + (res.endRow > res.startRow ? '–' + res.endRow : '') + ', ' + fmtRp(res.subtotal) + ').';
+          $('belanja-status').textContent = msg;
+          $('belanja-status').classList.remove('hidden');
+          showToast(res.count + ' baris belanja tersimpan!', 4200);
+        } catch (err) {
+          $('belanja-errors').textContent = 'Gagal kirim: ' + err.message;
+          $('belanja-errors').classList.remove('hidden');
+          showToast('Gagal: ' + err.message, 4600);
+        } finally {
+          state.belanjaSubmitting = false;
+          $('btn-belanja-submit').textContent = 'Kirim ke Belanja';
+          $('btn-belanja-submit').disabled = state.belanjaRows.length === 0;
+        }
+      }
+
       function renderCredsUI(forceOpen) {
         const connected = isLiveMode();
         const showInputs = Boolean(forceOpen) || !connected;
@@ -1416,6 +1659,13 @@
           renderOrderForm();
           showToast('Batch "' + name + '" ditambahkan.');
         });
+
+        $('belanja-tsv').addEventListener('input', () => {
+          clearBelanjaPreview();
+          $('belanja-status').classList.add('hidden');
+        });
+        $('btn-belanja-preview').addEventListener('click', previewBelanjaTsv);
+        $('btn-belanja-submit').addEventListener('click', submitBelanjaTsv);
 
         $('btn-toggle-creds').addEventListener('click', () => {
           const isHidden = $('cfg-creds-fields').classList.contains('hidden');
