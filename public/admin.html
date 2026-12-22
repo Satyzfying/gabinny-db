@@ -508,8 +508,8 @@
 
       .split-layout { grid-template-columns: 1.35fr 0.95fr; gap: 16px; }
       .split-layout.equal { grid-template-columns: 1fr 1fr; }
-      #settings-layout { max-width: 520px; grid-template-columns: 1fr; }
-      #settings-layout.has-queue { max-width: none; grid-template-columns: 1fr 1fr; }
+      #settings-layout { max-width: 920px; grid-template-columns: 1fr 1fr; gap: 16px; }
+      #settings-layout.has-queue { max-width: 920px; grid-template-columns: 1fr 1fr; }
       .sticky-panel { position: sticky; top: 64px; }
     }
 
@@ -1321,53 +1321,60 @@
         <!-- TAB 3: PENGATURAN & ANTREAN OFFLINE -->
         <!-- ============================================================ -->
         <section id="tab-settings" class="tab-panel">
-          <div id="settings-layout" class="split-layout">
-            <div class="card">
-              <div class="row-between">
-                <span class="card-title">Pengaturan PO &amp; Web</span>
-                <button type="button" id="btn-logout" class="btn-logout">Keluar</button>
-              </div>
-
-              <div class="field mt-12">
-                <label>Status PO di Halaman Pesan (/)</label>
-                <div class="pill-grid cols-2" id="po-status-pills">
-                  <button type="button" class="pill active" data-po-status="OPEN">Buka<span>OPEN</span></button>
-                  <button type="button" class="pill" data-po-status="CLOSED">Tutup<span>CLOSED</span></button>
-                </div>
-              </div>
-
-              <div class="field mt-12">
-                <label for="cfg-default-batch">Batch Aktif</label>
-                <select id="cfg-default-batch"></select>
-              </div>
-
-              <div class="field mt-12">
-                <label for="cfg-new-batch">Tambah Batch Baru</label>
-                <div class="btn-row">
-                  <input id="cfg-new-batch" type="text" class="flex-1" placeholder="mis. PO Batch 5" autocomplete="off" />
-                  <button type="button" id="btn-add-batch" class="btn-secondary">Tambah</button>
-                </div>
-              </div>
-
-              <div class="field mt-12">
-                <label for="cfg-owner-wa">No. WA Verifikasi Bayar</label>
-                <input id="cfg-owner-wa" type="tel" inputmode="tel" placeholder="081234567890" autocomplete="off" />
-              </div>
-
-              <div class="field mt-12">
-                <label for="cfg-announcement">Pengumuman PO <span style="font-weight:400;">(opsional)</span></label>
-                <input id="cfg-announcement" type="text" placeholder="mis. Estimasi ambil Sabtu 28 Des" autocomplete="off" maxlength="160" />
-              </div>
-
-              <div class="btn-row mt-16">
-                <button type="button" id="btn-save-cfg" class="btn-primary flex-1">Simpan ke Sheets</button>
-                <button type="button" id="btn-test-conn" class="btn-secondary">Tes</button>
-              </div>
-
-              <div id="conn-status" class="banner hidden"></div>
+          <div style="max-width: 920px;">
+            <div class="row-between" style="margin: 0 2px 12px;">
+              <span class="card-title" style="font-size: 16px;">Pengaturan</span>
+              <button type="button" id="btn-logout" class="btn-logout">Keluar</button>
             </div>
 
-            <div id="card-offline" class="card hidden">
+            <div id="settings-layout" class="split-layout">
+              <div class="card">
+                <span class="card-title">PO &amp; Batch</span>
+
+                <div class="field mt-12">
+                  <label>Status PO di Halaman Pesan (/)</label>
+                  <div class="pill-grid cols-2" id="po-status-pills">
+                    <button type="button" class="pill active" data-po-status="OPEN">Buka<span>OPEN</span></button>
+                    <button type="button" class="pill" data-po-status="CLOSED">Tutup<span>CLOSED</span></button>
+                  </div>
+                </div>
+
+                <div class="field mt-12">
+                  <label for="cfg-default-batch">Batch Aktif</label>
+                  <select id="cfg-default-batch"></select>
+                </div>
+
+                <div class="field mt-12">
+                  <label for="cfg-new-batch">Tambah Batch Baru</label>
+                  <div class="btn-row">
+                    <input id="cfg-new-batch" type="text" class="flex-1" placeholder="mis. PO Batch 5" autocomplete="off" />
+                    <button type="button" id="btn-add-batch" class="btn-secondary">Tambah</button>
+                  </div>
+                </div>
+
+                <button type="button" id="btn-save-po" class="btn-primary full mt-16">Simpan PO &amp; Batch</button>
+                <div id="po-status-banner" class="banner hidden"></div>
+              </div>
+
+              <div class="card">
+                <span class="card-title">WhatsApp &amp; Pengumuman</span>
+
+                <div class="field mt-12">
+                  <label for="cfg-owner-wa">No. WA Verifikasi Bayar</label>
+                  <input id="cfg-owner-wa" type="tel" inputmode="tel" placeholder="081234567890" autocomplete="off" />
+                </div>
+
+                <div class="field mt-12">
+                  <label for="cfg-announcement">Pengumuman PO <span style="font-weight:400;">(opsional)</span></label>
+                  <input id="cfg-announcement" type="text" placeholder="mis. Estimasi ambil Sabtu 28 Des" autocomplete="off" maxlength="160" />
+                </div>
+
+                <button type="button" id="btn-save-info" class="btn-primary full mt-16">Simpan Info</button>
+                <div id="info-status-banner" class="banner hidden"></div>
+              </div>
+            </div>
+
+            <div id="card-offline" class="card hidden mt-12">
               <div class="row-between wrap">
                 <span class="card-title">Antrean Offline (<span id="queue-count-label">0</span>)</span>
                 <button type="button" id="btn-sync-queue" class="btn-primary small">Sinkron</button>
@@ -2450,12 +2457,10 @@
           }
         });
 
-        $('btn-save-cfg').addEventListener('click', async () => {
-          const btn = $('btn-save-cfg');
-          const box = $('conn-status');
+        $('btn-save-po').addEventListener('click', async () => {
+          const btn = $('btn-save-po');
+          const box = $('po-status-banner');
           const nextBatch = $('cfg-default-batch').value;
-          const nextWa = $('cfg-owner-wa').value.trim();
-          const nextAnn = $('cfg-announcement').value.trim();
           btn.disabled = true;
           btn.textContent = 'Menyimpan...';
           box.className = 'banner hidden';
@@ -2465,47 +2470,58 @@
               body: {
                 active_batch: nextBatch,
                 po_status: state.poStatus,
-                owner_wa: nextWa,
-                announcement: nextAnn,
               },
             });
             state.poStatus = res.po_status;
-            state.ownerWa = res.owner_wa || '';
-            state.announcement = res.announcement || '';
-            $('cfg-owner-wa').value = state.ownerWa;
-            $('cfg-announcement').value = state.announcement;
             if (res.batches) syncBatchesFromServer(res.batches);
             store.set(STORAGE_KEYS.BATCH, res.active_batch);
             populateBatchDropdowns(res.active_batch);
             renderPoStatusPills();
             renderOrderForm();
-            box.textContent = 'Tersimpan ke Sheets! (' + res.active_batch + ' • ' + res.po_status + ')';
+            box.textContent = 'Tersimpan! (' + res.active_batch + ' • ' + res.po_status + ')';
             box.className = 'banner ok';
-            showToast('Pengaturan disinkronkan ke Sheets!');
+            showToast('PO & Batch tersimpan!');
             if (state.activeTab === 'rekap') loadRekapOrders(false);
           } catch (err) {
-            box.textContent = 'Gagal menyimpan: ' + err.message;
+            box.textContent = 'Gagal: ' + err.message;
             box.className = 'banner err';
             showToast('Gagal: ' + err.message, 4600);
           } finally {
             btn.disabled = false;
-            btn.textContent = 'Simpan ke Sheets';
+            btn.textContent = 'Simpan PO & Batch';
           }
         });
 
-        $('btn-test-conn').addEventListener('click', async () => {
-          const box = $('conn-status');
-          box.textContent = 'Menghubungkan...';
-          box.className = 'banner warn';
+        $('btn-save-info').addEventListener('click', async () => {
+          const btn = $('btn-save-info');
+          const box = $('info-status-banner');
+          const nextWa = $('cfg-owner-wa').value.trim();
+          const nextAnn = $('cfg-announcement').value.trim();
+          btn.disabled = true;
+          btn.textContent = 'Menyimpan...';
+          box.className = 'banner hidden';
           try {
-            const res = await apiFetch('/api/admin/ping');
-            updateConnectionIndicators(res);
-            syncBatchesFromServer(res.batches);
-            box.textContent = 'Terhubung ke ' + res.sheet + ' (' + res.orderCount + ' order)';
+            const res = await apiFetch('/api/admin/settings', {
+              method: 'POST',
+              body: {
+                owner_wa: nextWa,
+                announcement: nextAnn,
+              },
+            });
+            state.ownerWa = res.owner_wa || '';
+            state.announcement = res.announcement || '';
+            $('cfg-owner-wa').value = state.ownerWa;
+            $('cfg-announcement').value = state.announcement;
+            box.textContent = 'Info tersimpan!';
             box.className = 'banner ok';
+            showToast('WhatsApp & pengumuman tersimpan!');
           } catch (err) {
             box.textContent = 'Gagal: ' + err.message;
             box.className = 'banner err';
+            showToast('Gagal: ' + err.message, 4600);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Simpan Info';
           }
         });
 
