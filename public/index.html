@@ -342,7 +342,8 @@
     .admin-link-wrap {
       display: flex;
       justify-content: center;
-      margin-top: 14px;
+      margin-top: 28px;
+      padding-bottom: 8px;
     }
     .btn-admin-entry {
       display: inline-flex;
@@ -352,10 +353,10 @@
       color: #FFFFFF;
       text-decoration: none;
       font-family: "Poppins", "Nunito Sans", sans-serif;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       border-radius: 999px;
-      padding: 9px 18px;
+      padding: 6px 14px;
       transition: opacity 0.14s, transform 0.08s;
     }
     .btn-admin-entry:hover { opacity: 0.88; }
@@ -475,10 +476,6 @@
           <img src="assets/mascot.png" alt="" />
         </div>
         <img src="assets/gabinny.svg" alt="gabinny" class="wordmark-img" />
-      </div>
-      <div id="po-pill" class="status-pill">
-        <span class="status-dot"></span>
-        <span id="po-pill-text">Memuat...</span>
       </div>
     </header>
 
@@ -655,11 +652,11 @@
 
             <button type="button" id="btn-submit-desktop" class="btn-primary full mt-16" disabled>Pesan Sekarang</button>
             <p class="muted-xs mt-8" style="text-align:center; margin-bottom:0;">Setelah pesan, kamu diarahkan ke WhatsApp untuk konfirmasi pembayaran.</p>
-            <div class="admin-link-wrap">
-              <a href="/admin" class="btn-admin-entry">This Button is For Admins Only &lt;3</a>
-            </div>
           </div>
         </aside>
+      </div>
+      <div class="admin-link-wrap">
+        <a href="/admin" class="btn-admin-entry">This Button is For Admins Only &lt;3</a>
       </div>
     </section>
 
@@ -673,7 +670,6 @@
 
       <div class="btn-stack">
         <a id="btn-ok-wa" class="btn-wa full hidden" target="_blank" rel="noopener">Konfirmasi Pembayaran via WhatsApp</a>
-        <button type="button" id="btn-ok-copy" class="btn-secondary full">Salin Format Pesanan</button>
         <button type="button" id="btn-new-order" class="link-btn" style="padding:10px;">Buat Pesanan Lain</button>
       </div>
     </section>
@@ -703,7 +699,6 @@
         pembayaran: 'QRIS',
         submitting: false,
         requestId: null,
-        lastWaText: '',
       };
 
       const FLAVOR_LABELS = {
@@ -915,15 +910,12 @@
           state.config = data;
           const isOpen = data.po_status === 'OPEN';
 
-          $('po-pill').className = 'status-pill ' + (isOpen ? 'open' : 'closed');
-          $('po-pill-text').textContent = data.active_batch + (isOpen ? ' • Buka' : ' • Tutup');
-
           if (!isOpen) {
             $('closed-title').textContent = data.active_batch + ' sedang ditutup';
             $('closed-sub').textContent = 'Terima kasih sudah mampir! Tunggu pembukaan batch berikutnya ya.';
             const waLink = $('closed-wa-link');
             if (data.owner_wa) {
-              waLink.href = 'https://wa.me/' + encodeURIComponent(data.owner_wa) + '?text=' + encodeURIComponent('Halo gabinny, kapan ' + data.active_batch + ' / batch selanjutnya dibuka?');
+              waLink.href = 'https://api.whatsapp.com/send?phone=' + encodeURIComponent(data.owner_wa) + '&text=' + encodeURIComponent('Halo gabinny, kapan ' + data.active_batch + ' / batch selanjutnya dibuka?');
               waLink.classList.remove('hidden');
             } else {
               waLink.classList.add('hidden');
@@ -940,8 +932,6 @@
           renderForm();
           showView('view-form');
         } catch (err) {
-          $('po-pill').className = 'status-pill closed';
-          $('po-pill-text').textContent = 'Offline';
           $('error-message').textContent = 'Coba lagi sebentar lagi.';
           showView('view-error');
         }
@@ -1015,11 +1005,11 @@
         $('ok-receipt').innerHTML = lines.join('');
 
         const waMsg = buildWaMessage(res);
-        state.lastWaText = waMsg;
         const ownerWa = normalizeWaDigits(res.owner_wa || (state.config && state.config.owner_wa) || '');
         const waBtn = $('btn-ok-wa');
         if (ownerWa) {
-          waBtn.href = 'https://wa.me/' + encodeURIComponent(ownerWa) + '?text=' + encodeURIComponent(waMsg);
+          // api.whatsapp.com menjaga encoding emoji UTF-8 (mis. 🎀) di desktop & mobile
+          waBtn.href = 'https://api.whatsapp.com/send?phone=' + encodeURIComponent(ownerWa) + '&text=' + encodeURIComponent(waMsg);
           waBtn.classList.remove('hidden');
         } else {
           waBtn.classList.add('hidden');
@@ -1072,20 +1062,6 @@
 
         $('btn-submit-desktop').addEventListener('click', submitOrder);
         $('btn-submit-mobile').addEventListener('click', submitOrder);
-
-        $('btn-ok-copy').addEventListener('click', async () => {
-          if (!state.lastWaText) return;
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              await navigator.clipboard.writeText(state.lastWaText);
-              showToast('Format pesanan disalin!');
-            } else {
-              window.prompt('Salin format pesanan:', state.lastWaText);
-            }
-          } catch (_) {
-            window.prompt('Salin format pesanan:', state.lastWaText);
-          }
-        });
 
         $('btn-new-order').addEventListener('click', () => {
           resetForm();
