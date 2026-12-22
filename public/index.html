@@ -805,12 +805,7 @@
           '',
           'Order:',
         ];
-        if (flavorLines.length === 1) {
-          lines.push('Varian: ' + flavorLines[0]);
-        } else {
-          lines.push('Varian:');
-          flavorLines.forEach((f) => lines.push(f));
-        }
+        flavorLines.forEach((f) => lines.push(f));
 
         const ad = res.addons || {};
         if (ad.ice_gel) lines.push('Add-on: ice gel ' + ad.ice_gel);
