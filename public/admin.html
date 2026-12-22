@@ -2561,7 +2561,7 @@
           if (me.authenticated) {
             await bootAdminApp();
           } else {
-            showAuthScreen(me.configured ? '' : 'Secret Cloudflare belum diisi (GAS_EXEC_URL & API_TOKEN).');
+            showAuthScreen(me.configured ? '' : 'Server belum siap.');
           }
         } catch (err) {
           showAuthScreen(err && err.message ? err.message : '');

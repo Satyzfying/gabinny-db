@@ -134,7 +134,7 @@ async function callGasBackend(env, action, extra = {}) {
   const url = String(env.GAS_EXEC_URL || '').trim();
   const token = String(env.API_TOKEN || '').trim();
   if (!url || !token) {
-    throw new Error('Server belum dikonfigurasi (set GAS_EXEC_URL dan API_TOKEN di Cloudflare Worker Secrets).');
+    throw new Error('Coba lagi sebentar lagi.');
   }
   const res = await fetch(url, {
     method: 'POST',
@@ -244,7 +244,7 @@ export default {
           if (!expectedPin || !sessionSecret) {
             return jsonRes({
               ok: false,
-              error: 'Secret Cloudflare belum diisi (GAS_EXEC_URL & API_TOKEN).',
+              error: 'Server belum siap.',
             }, 503);
           }
           const body = await readJsonBody(request, 4096);

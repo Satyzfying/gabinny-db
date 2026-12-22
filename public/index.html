@@ -451,8 +451,8 @@
 
     <!-- ERROR STATE -->
     <section id="view-error" class="card state-card hidden">
-      <h2>Belum bisa terhubung</h2>
-      <p id="error-message">Gagal memuat info pemesanan. Coba muat ulang sebentar lagi.</p>
+      <h2>Gagal memuat</h2>
+      <p id="error-message">Coba lagi sebentar lagi.</p>
       <button type="button" id="btn-retry-menu" class="btn-primary">Coba Lagi</button>
     </section>
 
@@ -860,7 +860,7 @@
         } catch (err) {
           $('po-pill').className = 'status-pill closed';
           $('po-pill-text').textContent = 'Offline';
-          $('error-message').textContent = err && err.message ? err.message : 'Gagal memuat menu.';
+          $('error-message').textContent = 'Coba lagi sebentar lagi.';
           showView('view-error');
         }
       }
