@@ -1116,7 +1116,52 @@
         <!-- TAB 2: REKAP ORDER PER BATCH -->
         <!-- ============================================================ -->
         <section id="tab-rekap" class="tab-panel">
-          <div class="rekap-shell"></div>
+          <div class="rekap-shell">
+            <div class="card">
+              <div class="rekap-controls">
+                <div class="field">
+                  <label for="rekap-batch">Batch</label>
+                  <select id="rekap-batch"></select>
+                </div>
+                <button type="button" id="btn-rekap-refresh" class="btn-secondary">Refresh</button>
+              </div>
+
+              <div class="rekap-filters-row">
+                <input id="rekap-search" type="text" class="rekap-search" placeholder="Cari nama atau catatan..." autocomplete="off" />
+                <div class="rekap-status-pills" id="rekap-status-pills" role="group" aria-label="Filter Status">
+                  <button type="button" class="filter-pill active" data-rekap-status="Semua">Semua</button>
+                  <button type="button" class="filter-pill" data-rekap-status="Lunas">Lunas</button>
+                  <button type="button" id="pill-rekap-belum" class="filter-pill" data-rekap-status="Belum Lunas">Belum</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rekap-kpis" aria-label="Ringkasan Batch">
+              <div class="kpi-tile">
+                <div class="kpi-label">Total Terjual</div>
+                <div id="rekap-kpi-pcs" class="kpi-val">0 pcs</div>
+              </div>
+              <div class="kpi-tile highlight">
+                <div class="kpi-label">Omzet Lunas</div>
+                <div id="rekap-kpi-lunas" class="kpi-val">Rp 0</div>
+              </div>
+              <div class="kpi-tile">
+                <div class="kpi-label">Piutang</div>
+                <div id="rekap-kpi-piutang" class="kpi-val">Rp 0</div>
+              </div>
+            </div>
+
+            <div id="rekap-flavor-chips" class="flavor-chips"></div>
+
+            <div id="rekap-error" class="banner err hidden"></div>
+
+            <div class="rekap-list-header">
+              <span id="rekap-count-label" class="card-title" style="font-size:13px;">0 order</span>
+              <span id="rekap-sync-note" class="rekap-sub-note"></span>
+            </div>
+
+            <div id="rekap-list" class="rekap-list"></div>
+          </div>
         </section>
 
         <!-- ============================================================ -->
@@ -1262,6 +1307,13 @@
         belanjaRows: [],
         belanjaSubmitting: false,
         belanjaReqId: null,
+        rekapBatch: '',
+        rekapStatus: 'Semua',
+        rekapQuery: '',
+        rekapOrders: [],
+        rekapLoading: false,
+        rekapSource: 'none',
+        rekapUpdatedAt: '',
       };
 
       const VALID_BELANJA_KATEGORI = [
@@ -1332,6 +1384,15 @@
         $('cfg-default-batch').innerHTML = optionsHtml;
         $('input-batch').value = val;
         $('cfg-default-batch').value = val;
+
+        const rekapEl = $('rekap-batch');
+        if (rekapEl) {
+          const prevRekap = state.rekapBatch || val;
+          rekapEl.innerHTML = `<option value="Semua Batch">Semua Batch</option>` + optionsHtml;
+          const validRekap = prevRekap === 'Semua Batch' || list.includes(prevRekap) ? prevRekap : val;
+          state.rekapBatch = validRekap;
+          rekapEl.value = validRekap;
+        }
       }
 
       function getQueue() {
@@ -1799,6 +1860,158 @@
         }
       }
 
+      function summarizeOrders(orders) {
+        let totalPcs = 0;
+        let omzetLunas = 0;
+        let piutang = 0;
+        let countLunas = 0;
+        let countBelum = 0;
+        const flavors = { strawberry: 0, keju: 0, cookies_cream: 0, coklat: 0 };
+
+        for (let i = 0; i < orders.length; i++) {
+          const o = orders[i];
+          const fl = o.flavors || {};
+          const stw = Number(fl.strawberry) || 0;
+          const keju = Number(fl.keju) || 0;
+          const cnc = Number(fl.cookies_cream) || 0;
+          const ckl = Number(fl.coklat) || 0;
+          const pcs = Number(o.total_pcs) || (stw + keju + cnc + ckl);
+          const bayar = Number(o.total_bayar) || 0;
+
+          totalPcs += pcs;
+          flavors.strawberry += stw;
+          flavors.keju += keju;
+          flavors.cookies_cream += cnc;
+          flavors.coklat += ckl;
+
+          if (o.status === 'Lunas') {
+            omzetLunas += bayar;
+            countLunas++;
+          } else if (o.status === 'Belum Lunas') {
+            piutang += bayar;
+            countBelum++;
+          }
+        }
+        return { totalPcs, omzetLunas, piutang, countLunas, countBelum, flavors };
+      }
+
+      function formatFlavorsShort(flavors) {
+        const fl = flavors || {};
+        const parts = [];
+        if (fl.strawberry) parts.push('Stw ' + fl.strawberry);
+        if (fl.keju) parts.push('Keju ' + fl.keju);
+        if (fl.cookies_cream) parts.push('C&C ' + fl.cookies_cream);
+        if (fl.coklat) parts.push('Ckl ' + fl.coklat);
+        return parts.join(' • ') || '-';
+      }
+
+      function filterRekapOrders(allOrders, batch, statusFilter, query) {
+        const q = String(query || '').trim().toLowerCase();
+        const batchOrders = (batch && batch !== 'Semua Batch')
+          ? allOrders.filter((o) => o.batch === batch)
+          : allOrders.slice();
+
+        const visibleOrders = batchOrders.filter((o) => {
+          if (statusFilter && statusFilter !== 'Semua' && o.status !== statusFilter) return false;
+          if (q) {
+            const hay = (String(o.nama || '') + ' ' + String(o.note || '')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        return { batchOrders, visibleOrders };
+      }
+
+      function renderRekapUI() {
+        const batch = state.rekapBatch || $('rekap-batch').value || 'Semua Batch';
+        const { batchOrders, visibleOrders } = filterRekapOrders(
+          state.rekapOrders,
+          batch,
+          state.rekapStatus,
+          state.rekapQuery
+        );
+        const sum = summarizeOrders(batchOrders);
+
+        $('rekap-kpi-pcs').textContent = sum.totalPcs.toLocaleString('id-ID') + ' pcs';
+        $('rekap-kpi-lunas').textContent = fmtRp(sum.omzetLunas);
+        $('rekap-kpi-piutang').textContent = fmtRp(sum.piutang);
+
+        const belumBtn = $('pill-rekap-belum');
+        belumBtn.textContent = sum.countBelum > 0 ? ('Belum (' + sum.countBelum + ')') : 'Belum';
+
+        const chipMeta = [
+          ['Strawberry', sum.flavors.strawberry],
+          ['Keju', sum.flavors.keju],
+          ['C&C', sum.flavors.cookies_cream],
+          ['Coklat', sum.flavors.coklat],
+        ];
+        const chipsHtml = chipMeta
+          .filter((c) => c[1] > 0)
+          .map((c) => `<span class="flavor-chip">${escapeHtml(c[0])} <strong>${c[1]}</strong></span>`)
+          .join('');
+        $('rekap-flavor-chips').innerHTML = chipsHtml;
+        $('rekap-flavor-chips').classList.toggle('hidden', !chipsHtml);
+
+        const showBatchTag = batch === 'Semua Batch';
+        $('rekap-count-label').textContent = visibleOrders.length + ' order';
+
+        let noteText = '';
+        if (state.rekapLoading) noteText = 'Memuat...';
+        else if (state.rekapSource === 'demo') noteText = 'Data contoh (Mode Demo)';
+        else if (state.rekapSource === 'cache' && state.rekapUpdatedAt) noteText = 'Cache • ' + state.rekapUpdatedAt;
+        else if (state.rekapUpdatedAt) noteText = 'Update ' + state.rekapUpdatedAt;
+        $('rekap-sync-note').textContent = noteText;
+
+        const listEl = $('rekap-list');
+        if (state.rekapLoading && state.rekapOrders.length === 0) {
+          listEl.innerHTML = '<div class="rekap-empty">Memuat daftar order...</div>';
+          return;
+        }
+        if (visibleOrders.length === 0) {
+          const msg = state.rekapQuery
+            ? 'Tidak ada order yang cocok dengan pencarian.'
+            : (batch === 'Semua Batch' ? 'Belum ada order tercatat.' : 'Belum ada order di ' + batch + '.');
+          listEl.innerHTML = '<div class="rekap-empty">' + escapeHtml(msg) + '</div>';
+          return;
+        }
+
+        listEl.innerHTML = visibleOrders.map((o) => {
+          const stClass = o.status === 'Lunas' ? 'lunas' : (o.status === 'Belum Lunas' ? 'belum' : 'non');
+          const stLabel = o.status === 'Belum Lunas' ? 'Belum Lunas' : (o.status === 'Bukan Transaksi' ? 'Bukan Transaksi' : 'Lunas');
+          const tags = [];
+          if (showBatchTag && o.batch && o.batch !== '-') tags.push(`<span class="mini-tag">${escapeHtml(o.batch)}</span>`);
+          if (o.promo && o.promo !== '-') tags.push(`<span class="mini-tag promo">${escapeHtml(o.promo)}</span>`);
+          if (Number(o.addon) > 0) tags.push(`<span class="mini-tag">+${escapeHtml(fmtRp(o.addon))} add-on</span>`);
+          const noteHtml = (o.note && o.note !== '-')
+            ? `<div class="order-note">${escapeHtml(o.note)}</div>`
+            : '';
+          const payHtml = (o.pembayaran && o.pembayaran !== '-')
+            ? `<span class="order-pay">${escapeHtml(o.pembayaran)}</span>`
+            : '';
+
+          return `
+            <article class="order-item">
+              <div class="order-item-main">
+                <div class="order-item-top">
+                  <span class="order-name">${escapeHtml(o.nama)}</span>
+                </div>
+                <div class="order-flavors">${escapeHtml(formatFlavorsShort(o.flavors))} <span class="muted-xs">(${o.total_pcs} pcs)</span></div>
+                ${tags.length ? `<div class="order-tags">${tags.join('')}</div>` : ''}
+                ${noteHtml}
+              </div>
+              <div class="order-item-side">
+                <div class="order-total">${fmtRp(o.total_bayar)}</div>
+                <div class="order-meta-right">
+                  ${payHtml}
+                  <span class="status-badge ${stClass}">${escapeHtml(stLabel)}</span>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
       function renderCredsUI(forceOpen) {
         const connected = isLiveMode();
         const showInputs = Boolean(forceOpen) || !connected;
@@ -1904,6 +2117,22 @@
         });
         $('btn-belanja-preview').addEventListener('click', previewBelanjaTsv);
         $('btn-belanja-submit').addEventListener('click', submitBelanjaTsv);
+
+        $('rekap-batch').addEventListener('change', () => {
+          state.rekapBatch = $('rekap-batch').value;
+          renderRekapUI();
+        });
+        $('rekap-search').addEventListener('input', () => {
+          state.rekapQuery = $('rekap-search').value;
+          renderRekapUI();
+        });
+        document.querySelectorAll('#rekap-status-pills .filter-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.rekapStatus = btn.dataset.rekapStatus;
+            document.querySelectorAll('#rekap-status-pills .filter-pill').forEach((b) => b.classList.toggle('active', b === btn));
+            renderRekapUI();
+          });
+        });
 
         $('btn-toggle-creds').addEventListener('click', () => {
           const isHidden = $('cfg-creds-fields').classList.contains('hidden');
