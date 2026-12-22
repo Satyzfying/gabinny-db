@@ -635,8 +635,8 @@
     }
     @media (max-width: 480px) {
       .rekap-kpis { gap: 8px; }
-      .kpi-tile { padding: 11px 10px; }
-      .kpi-val { font-size: 14.5px; }
+      .kpi-tile { padding: 11px 9px; }
+      .kpi-val { font-size: clamp(12.5px, 3.6vw, 14.5px); }
     }
 
     .flavor-chips {
@@ -676,6 +676,11 @@
       border-radius: 14px;
       padding: 13px 15px;
       box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .order-item-row {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
@@ -722,11 +727,10 @@
     .order-note {
       font-size: 12px;
       color: var(--muted);
-      margin-top: 6px;
       line-height: 1.4;
       background: var(--surface-alt);
       border-radius: 8px;
-      padding: 6px 9px;
+      padding: 6px 10px;
     }
     .order-item-side {
       text-align: right;
@@ -2027,21 +2031,23 @@
 
           return `
             <article class="order-item">
-              <div class="order-item-main">
-                <div class="order-item-top">
-                  <span class="order-name">${escapeHtml(o.nama)}</span>
+              <div class="order-item-row">
+                <div class="order-item-main">
+                  <div class="order-item-top">
+                    <span class="order-name">${escapeHtml(o.nama)}</span>
+                  </div>
+                  <div class="order-flavors">${escapeHtml(formatFlavorsShort(o.flavors))} <span class="muted-xs">(${o.total_pcs} pcs)</span></div>
+                  ${tags.length ? `<div class="order-tags">${tags.join('')}</div>` : ''}
                 </div>
-                <div class="order-flavors">${escapeHtml(formatFlavorsShort(o.flavors))} <span class="muted-xs">(${o.total_pcs} pcs)</span></div>
-                ${tags.length ? `<div class="order-tags">${tags.join('')}</div>` : ''}
-                ${noteHtml}
-              </div>
-              <div class="order-item-side">
-                <div class="order-total">${fmtRp(o.total_bayar)}</div>
-                <div class="order-meta-right">
-                  ${payHtml}
-                  <span class="status-badge ${stClass}">${escapeHtml(stLabel)}</span>
+                <div class="order-item-side">
+                  <div class="order-total">${fmtRp(o.total_bayar)}</div>
+                  <div class="order-meta-right">
+                    ${payHtml}
+                    <span class="status-badge ${stClass}">${escapeHtml(stLabel)}</span>
+                  </div>
                 </div>
               </div>
+              ${noteHtml}
             </article>
           `;
         }).join('');
