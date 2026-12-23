@@ -863,16 +863,6 @@
       color: var(--muted);
       margin-bottom: 1px;
     }
-    .modal-receipt-meta {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
     .modal-actions {
       margin-top: 14px;
       padding-top: 12px;
@@ -1696,22 +1686,71 @@
 
       function parseOrderNote(note) {
         const raw = String(note || '').trim();
-        if (!raw || raw === '-') return { waDisplay: '', waDigits: '', cleanNote: '' };
-        const match = raw.match(/\[WA:\s*([+\d\s-]+)\]/i);
+        if (!raw || raw === '-') return { waDisplay: '', waDigits: '', addons: [], cleanNote: '' };
+        let cleanNote = raw;
         let waDisplay = '';
         let waDigits = '';
-        let cleanNote = raw;
-        if (match) {
-          waDigits = normalizeWaDigits(match[1]);
+        const waMatch = cleanNote.match(/\[WA:\s*([+\d\s-]+)\]/i);
+        if (waMatch) {
+          waDigits = normalizeWaDigits(waMatch[1]);
           if (waDigits.length >= 9) {
             waDisplay = waDigits.startsWith('62') ? ('0' + waDigits.slice(2)) : waDigits;
           } else {
             waDigits = '';
           }
-          cleanNote = raw.replace(match[0], '').trim();
+          cleanNote = cleanNote.replace(waMatch[0], '');
         }
+        const addons = [];
+        const addonMatch = cleanNote.match(/\[Add-on:\s*([^\]]+)\]/i);
+        if (addonMatch) {
+          addonMatch[1].split(',').forEach((part) => {
+            const p = part.trim();
+            if (!p) return;
+            const m = p.match(/^(.*?)\s*[x×]\s*(\d+)$/i);
+            const name = m ? m[1].trim() : p;
+            const qty = m ? parseInt(m[2], 10) : 1;
+            if (!name || isNaN(qty) || qty < 1) return;
+            const low = name.toLowerCase();
+            let unit = 0;
+            if (low.includes('ice gel')) unit = PRICES.ICE_GEL;
+            else if (low.includes('thermal bag')) unit = PRICES.THERMAL_BAG;
+            addons.push({ name, qty, amount: unit * qty });
+          });
+          cleanNote = cleanNote.replace(addonMatch[0], '');
+        }
+        cleanNote = cleanNote.replace(/\s{2,}/g, ' ').trim();
         if (cleanNote === '-') cleanNote = '';
-        return { waDisplay, waDigits, cleanNote };
+        return { waDisplay, waDigits, addons, cleanNote };
+      }
+
+      function resolveAddonLines(addonTotal, parsedAddons) {
+        const total = Number(addonTotal) || 0;
+        if (Array.isArray(parsedAddons) && parsedAddons.length > 0) {
+          const out = parsedAddons.map((a) => ({
+            label: a.name + ' ×' + a.qty,
+            amount: a.amount,
+          }));
+          const sum = out.reduce((acc, item) => acc + item.amount, 0);
+          if (total > sum) {
+            if (out.length === 1 && sum === 0) {
+              out[0].amount = total;
+            } else {
+              out.push({ label: 'Add-on lainnya', amount: total - sum });
+            }
+          }
+          return out;
+        }
+        if (total <= 0) return [];
+        if (total === PRICES.ICE_GEL) return [{ label: 'Ice Gel ×1', amount: total }];
+        if (total === PRICES.THERMAL_BAG) return [{ label: 'Thermal Bag ×1', amount: total }];
+        if (total === PRICES.ICE_GEL * 2) return [{ label: 'Ice Gel ×2', amount: total }];
+        if (total === PRICES.ICE_GEL + PRICES.THERMAL_BAG) {
+          return [
+            { label: 'Ice Gel ×1', amount: PRICES.ICE_GEL },
+            { label: 'Thermal Bag ×1', amount: PRICES.THERMAL_BAG },
+          ];
+        }
+        return [{ label: 'Add-on', amount: total }];
       }
 
       function showAuthScreen(errorMsg) {
@@ -2318,16 +2357,20 @@
         const hargaPcs = Number(o.harga_pcs) || 0;
         const addon = Number(o.addon) || 0;
 
+        const { waDisplay, waDigits, addons: parsedAddons, cleanNote } = parseOrderNote(o.note);
+        const addonLines = resolveAddonLines(addon, parsedAddons);
+
         const lines = [];
         if (fl.coklat) lines.push(`<div class="receipt-line"><span>Chocolate &times;${fl.coklat}</span><span>${fmtRp(fl.coklat * hargaPcs)}</span></div>`);
         if (fl.strawberry) lines.push(`<div class="receipt-line"><span>Strawberry &times;${fl.strawberry}</span><span>${fmtRp(fl.strawberry * hargaPcs)}</span></div>`);
         if (fl.cookies_cream) lines.push(`<div class="receipt-line"><span>Cookies n Cream &times;${fl.cookies_cream}</span><span>${fmtRp(fl.cookies_cream * hargaPcs)}</span></div>`);
         if (fl.keju) lines.push(`<div class="receipt-line"><span>Cheesecuit &times;${fl.keju}</span><span>${fmtRp(fl.keju * hargaPcs)}</span></div>`);
-        if (addon > 0) lines.push(`<div class="receipt-line"><span>Add-on</span><span>${fmtRp(addon)}</span></div>`);
+        addonLines.forEach((al) => {
+          lines.push(`<div class="receipt-line"><span>${escapeHtml(al.label)}</span><span>${al.amount > 0 ? fmtRp(al.amount) : '-'}</span></div>`);
+        });
         if (o.promo && o.promo !== '-') lines.push(`<div class="receipt-line"><span>Bonus</span><strong style="color:var(--ok-text)">${escapeHtml(o.promo)}</strong></div>`);
         if (lines.length === 0) lines.push(`<div class="receipt-line"><span>Tidak ada varian</span><span>-</span></div>`);
 
-        const { waDisplay, waDigits, cleanNote } = parseOrderNote(o.note);
         const infoRows = [];
         if (waDisplay) {
           infoRows.push(`<div class="modal-info-row"><span class="modal-info-label">WhatsApp</span>${escapeHtml(waDisplay)}</div>`);
@@ -2398,10 +2441,6 @@
 
           <div class="receipt-box mt-12">
             ${lines.join('')}
-            <div class="modal-receipt-meta">
-              <span>Harga / pcs</span>
-              <span>${fmtRp(hargaPcs)}</span>
-            </div>
           </div>
 
           <div class="total-line mt-12">
