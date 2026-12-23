@@ -672,74 +672,60 @@
       gap: 8px;
     }
     .order-item {
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      color: inherit;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 13px 15px;
+      border-radius: 13px;
+      padding: 12px 14px;
       box-shadow: var(--shadow);
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .order-item-row {
-      display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .order-item:hover {
+      background: #FFFDFB;
+      border-color: var(--taupe);
+    }
+    .order-item:active { transform: scale(0.995); }
+    .order-item:focus-visible {
+      outline: 2px solid var(--mauve);
+      outline-offset: 2px;
     }
     .order-item-main { min-width: 0; flex: 1; }
-    .order-item-top {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
     .order-name {
       font-weight: 700;
       font-size: 14.5px;
       color: var(--text);
-      word-break: break-word;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .order-flavors {
-      font-size: 12.5px;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-    .order-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 6px;
-    }
-    .mini-tag {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--muted);
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 2px 8px;
-    }
-    .mini-tag.promo {
-      background: #FBF0F3;
-      border-color: #EBC8D2;
-      color: var(--mauve);
-    }
-    .order-note {
+    .order-sub {
       font-size: 12px;
       color: var(--muted);
-      line-height: 1.4;
-      background: var(--surface-alt);
-      border-radius: 8px;
-      padding: 6px 10px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .order-item-side {
       text-align: right;
       flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
     }
     .order-total {
       font-family: "Poppins", "Nunito Sans", sans-serif;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--text);
       white-space: nowrap;
@@ -749,7 +735,6 @@
       justify-content: flex-end;
       align-items: center;
       gap: 5px;
-      margin-top: 5px;
       flex-wrap: wrap;
     }
     .order-pay {
@@ -768,6 +753,144 @@
     .status-badge.lunas { background: var(--ok-bg); color: var(--ok-text); }
     .status-badge.belum { background: var(--warn-bg); color: var(--warn-text); }
     .status-badge.non { background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
+
+    /* ================= ORDER DETAIL MODAL / BOTTOM SHEET ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(72, 40, 28, 0.42);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 34px rgba(72, 40, 28, 0.18);
+      border: 1px solid var(--border);
+      border-bottom: none;
+    }
+    .modal-grabber {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: #D8C9BD;
+      margin: 0 auto 12px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .modal-title {
+      margin: 0;
+      font-family: "Poppins", "Nunito Sans", sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .modal-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 20px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .modal-close:hover { background: var(--pink); border-color: var(--rose); }
+    .modal-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .mini-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+    .mini-tag.promo {
+      background: #FBF0F3;
+      border-color: #EBC8D2;
+      color: var(--mauve);
+    }
+    .modal-info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .modal-info-row {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      color: var(--text);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .modal-info-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 1px;
+    }
+    .modal-receipt-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .modal-actions {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+      .modal-sheet {
+        border-radius: 20px;
+        border-bottom: 1px solid var(--border);
+        padding: 20px 22px;
+        box-shadow: 0 18px 46px rgba(72, 40, 28, 0.22);
+      }
+      .modal-grabber { display: none; }
+    }
 
     .rekap-empty {
       background: var(--surface);
@@ -1437,6 +1560,14 @@
     <button type="button" id="btn-submit-mobile" class="btn-primary submit-btn" disabled>Simpan</button>
   </footer>
 
+  <!-- ORDER DETAIL MODAL / BOTTOM SHEET -->
+  <div id="order-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div id="order-detail-sheet" class="modal-sheet">
+      <div class="modal-grabber" aria-hidden="true"></div>
+      <div id="order-detail-content"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script>
@@ -1491,6 +1622,7 @@
         rekapLoading: false,
         rekapSource: 'none',
         rekapUpdatedAt: '',
+        detailRow: null,
         markPaidRow: null,
         markPaidMethod: 'QRIS',
         markPaidBusy: false,
@@ -1562,15 +1694,33 @@
         return d;
       }
 
-      function extractWaFromNote(note) {
-        const m = String(note || '').match(/\[WA:\s*([+\d\s-]+)\]/i);
-        if (!m) return '';
-        const d = normalizeWaDigits(m[1]);
-        return d.length >= 9 ? d : '';
+      function parseOrderNote(note) {
+        const raw = String(note || '').trim();
+        if (!raw || raw === '-') return { waDisplay: '', waDigits: '', cleanNote: '' };
+        const match = raw.match(/\[WA:\s*([+\d\s-]+)\]/i);
+        let waDisplay = '';
+        let waDigits = '';
+        let cleanNote = raw;
+        if (match) {
+          waDigits = normalizeWaDigits(match[1]);
+          if (waDigits.length >= 9) {
+            waDisplay = waDigits.startsWith('62') ? ('0' + waDigits.slice(2)) : waDigits;
+          } else {
+            waDigits = '';
+          }
+          cleanNote = raw.replace(match[0], '').trim();
+        }
+        if (cleanNote === '-') cleanNote = '';
+        return { waDisplay, waDigits, cleanNote };
       }
 
       function showAuthScreen(errorMsg) {
         state.authenticated = false;
+        state.detailRow = null;
+        state.markPaidRow = null;
+        state.deleteRow = null;
+        $('order-detail-modal').classList.add('hidden');
+        document.body.style.overflow = '';
         $('app-shell').classList.add('hidden');
         $('mobile-sticky-order').classList.add('hidden');
         $('login-screen').classList.remove('hidden');
@@ -2108,16 +2258,6 @@
         return { totalPcs, omzetLunas, piutang, countLunas, countBelum, flavors };
       }
 
-      function formatFlavorsShort(flavors) {
-        const fl = flavors || {};
-        const parts = [];
-        if (fl.coklat) parts.push('Choc ' + fl.coklat);
-        if (fl.strawberry) parts.push('Straw ' + fl.strawberry);
-        if (fl.cookies_cream) parts.push('C&C ' + fl.cookies_cream);
-        if (fl.keju) parts.push('Cheesecuit ' + fl.keju);
-        return parts.join(' • ') || '-';
-      }
-
       function filterRekapOrders(allOrders, batch, statusFilter, query) {
         const q = String(query || '').trim().toLowerCase();
         const batchOrders = (batch && batch !== 'Semua Batch')
@@ -2134,6 +2274,145 @@
         });
 
         return { batchOrders, visibleOrders };
+      }
+
+      function closeOrderDetail() {
+        if (state.markPaidBusy || state.deleteBusy) return;
+        state.detailRow = null;
+        state.markPaidRow = null;
+        state.deleteRow = null;
+        $('order-detail-modal').classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      function openOrderDetail(row) {
+        state.detailRow = row;
+        state.markPaidRow = null;
+        state.deleteRow = null;
+        renderOrderDetailModal();
+        $('order-detail-modal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function renderOrderDetailModal() {
+        const modal = $('order-detail-modal');
+        const content = $('order-detail-content');
+        if (state.detailRow === null) {
+          modal.classList.add('hidden');
+          document.body.style.overflow = '';
+          return;
+        }
+        const o = state.rekapOrders.find((item) => item.row === state.detailRow);
+        if (!o) {
+          state.detailRow = null;
+          state.markPaidRow = null;
+          state.deleteRow = null;
+          modal.classList.add('hidden');
+          document.body.style.overflow = '';
+          return;
+        }
+
+        const stClass = o.status === 'Lunas' ? 'lunas' : (o.status === 'Belum Lunas' ? 'belum' : 'non');
+        const stLabel = o.status === 'Belum Lunas' ? 'Belum Lunas' : (o.status === 'Bukan Transaksi' ? 'Bukan Transaksi' : 'Lunas');
+        const fl = o.flavors || {};
+        const hargaPcs = Number(o.harga_pcs) || 0;
+        const addon = Number(o.addon) || 0;
+
+        const lines = [];
+        if (fl.coklat) lines.push(`<div class="receipt-line"><span>Chocolate &times;${fl.coklat}</span><span>${fmtRp(fl.coklat * hargaPcs)}</span></div>`);
+        if (fl.strawberry) lines.push(`<div class="receipt-line"><span>Strawberry &times;${fl.strawberry}</span><span>${fmtRp(fl.strawberry * hargaPcs)}</span></div>`);
+        if (fl.cookies_cream) lines.push(`<div class="receipt-line"><span>Cookies n Cream &times;${fl.cookies_cream}</span><span>${fmtRp(fl.cookies_cream * hargaPcs)}</span></div>`);
+        if (fl.keju) lines.push(`<div class="receipt-line"><span>Cheesecuit &times;${fl.keju}</span><span>${fmtRp(fl.keju * hargaPcs)}</span></div>`);
+        if (addon > 0) lines.push(`<div class="receipt-line"><span>Add-on</span><span>${fmtRp(addon)}</span></div>`);
+        if (o.promo && o.promo !== '-') lines.push(`<div class="receipt-line"><span>Bonus</span><strong style="color:var(--ok-text)">${escapeHtml(o.promo)}</strong></div>`);
+        if (lines.length === 0) lines.push(`<div class="receipt-line"><span>Tidak ada varian</span><span>-</span></div>`);
+
+        const { waDisplay, waDigits, cleanNote } = parseOrderNote(o.note);
+        const infoRows = [];
+        if (waDisplay) {
+          infoRows.push(`<div class="modal-info-row"><span class="modal-info-label">WhatsApp</span>${escapeHtml(waDisplay)}</div>`);
+        }
+        if (cleanNote) {
+          infoRows.push(`<div class="modal-info-row"><span class="modal-info-label">Catatan</span>${escapeHtml(cleanNote)}</div>`);
+        }
+
+        const waBtnHtml = waDigits
+          ? `<a class="btn-wa-mini" href="https://wa.me/${encodeURIComponent(waDigits)}" target="_blank" rel="noopener">WA</a>`
+          : '';
+        const delBtnHtml = `<button type="button" class="btn-del-order" data-del-open="${o.row}">Hapus</button>`;
+        const isMarkingThis = state.markPaidRow === o.row;
+        const isDeletingThis = state.deleteRow === o.row;
+        let actionHtml = '';
+        if (isDeletingThis) {
+          actionHtml = `
+            <div class="del-confirm-box">
+              <span>Hapus pesanan ini?</span>
+              <div class="mark-paid-actions">
+                <button type="button" class="btn-mp-cancel" data-del-cancel="1">Batal</button>
+                <button type="button" class="btn-del-confirm" data-del-confirm="${o.row}" data-del-nama="${escapeHtml(o.nama)}"${state.deleteBusy ? ' disabled' : ''}>${state.deleteBusy ? 'Menghapus...' : 'Hapus'}</button>
+              </div>
+            </div>
+          `;
+        } else if (o.status === 'Belum Lunas') {
+          if (isMarkingThis) {
+            const methodButtons = ['QRIS', 'TF', 'Cash'].map((m) =>
+              `<button type="button" class="mp-pill${state.markPaidMethod === m ? ' active' : ''}" data-mp-method="${m}">${m}</button>`
+            ).join('');
+            actionHtml = `
+              <div class="mark-paid-box">
+                <div class="mark-paid-methods">${methodButtons}</div>
+                <div class="mark-paid-actions">
+                  <button type="button" class="btn-mp-cancel" data-mp-cancel="1">Batal</button>
+                  <button type="button" class="btn-mp-confirm" data-mp-confirm="${o.row}" data-mp-nama="${escapeHtml(o.nama)}"${state.markPaidBusy ? ' disabled' : ''}>${state.markPaidBusy ? 'Menyimpan...' : 'Konfirmasi'}</button>
+                </div>
+              </div>
+            `;
+          } else {
+            actionHtml = `<div class="card-actions-bar">${delBtnHtml}${waBtnHtml}<button type="button" class="btn-mark-paid" data-mp-open="${o.row}" data-mp-default-pay="${escapeHtml(o.pembayaran === 'TF' || o.pembayaran === 'Cash' ? o.pembayaran : 'QRIS')}">Tandai Lunas</button></div>`;
+          }
+        } else {
+          actionHtml = `<div class="card-actions-bar">${delBtnHtml}${waBtnHtml}</div>`;
+        }
+
+        const payBadge = (o.pembayaran && o.pembayaran !== '-')
+          ? `<span class="mini-tag">${escapeHtml(o.pembayaran)}</span>`
+          : '';
+        const promoBadge = (o.promo && o.promo !== '-')
+          ? `<span class="mini-tag promo">${escapeHtml(o.promo)}</span>`
+          : '';
+
+        content.innerHTML = `
+          <div class="modal-header">
+            <div style="min-width:0;">
+              <h2 id="detail-modal-title" class="modal-title">${escapeHtml(o.nama)}</h2>
+              <div class="modal-subtitle">${escapeHtml(o.batch || '-')} &bull; ${escapeHtml(o.tipe || 'PO')}</div>
+            </div>
+            <button type="button" class="modal-close" data-modal-close="1" aria-label="Tutup">&times;</button>
+          </div>
+
+          <div class="modal-badges">
+            <span class="status-badge ${stClass}">${escapeHtml(stLabel)}</span>
+            ${payBadge}
+            ${promoBadge}
+          </div>
+
+          <div class="receipt-box mt-12">
+            ${lines.join('')}
+            <div class="modal-receipt-meta">
+              <span>Harga / pcs</span>
+              <span>${fmtRp(hargaPcs)}</span>
+            </div>
+          </div>
+
+          <div class="total-line mt-12">
+            <span class="muted-xs">${o.total_pcs} pcs</span>
+            <span class="big-total">${fmtRp(o.total_bayar)}</span>
+          </div>
+
+          ${infoRows.length ? `<div class="modal-info-list">${infoRows.join('')}</div>` : ''}
+
+          <div class="modal-actions">${actionHtml}</div>
+        `;
       }
 
       function renderRekapUI() {
@@ -2191,79 +2470,25 @@
         listEl.innerHTML = visibleOrders.map((o) => {
           const stClass = o.status === 'Lunas' ? 'lunas' : (o.status === 'Belum Lunas' ? 'belum' : 'non');
           const stLabel = o.status === 'Belum Lunas' ? 'Belum Lunas' : (o.status === 'Bukan Transaksi' ? 'Bukan Transaksi' : 'Lunas');
-          const tags = [];
-          if (showBatchTag && o.batch && o.batch !== '-') tags.push(`<span class="mini-tag">${escapeHtml(o.batch)}</span>`);
-          if (o.promo && o.promo !== '-') tags.push(`<span class="mini-tag promo">${escapeHtml(o.promo)}</span>`);
-          if (Number(o.addon) > 0) tags.push(`<span class="mini-tag">+${escapeHtml(fmtRp(o.addon))} add-on</span>`);
-          const noteHtml = (o.note && o.note !== '-')
-            ? `<div class="order-note">${escapeHtml(o.note)}</div>`
-            : '';
-          const payHtml = (o.pembayaran && o.pembayaran !== '-')
-            ? `<span class="order-pay">${escapeHtml(o.pembayaran)}</span>`
-            : '';
-
-          const custWa = extractWaFromNote(o.note);
-          const waBtnHtml = custWa
-            ? `<a class="btn-wa-mini" href="https://wa.me/${encodeURIComponent(custWa)}" target="_blank" rel="noopener">WA</a>`
-            : '';
-          const delBtnHtml = `<button type="button" class="btn-del-order" data-del-open="${o.row}">Hapus</button>`;
-          const isMarkingThis = state.markPaidRow === o.row;
-          const isDeletingThis = state.deleteRow === o.row;
-          let actionHtml = '';
-          if (isDeletingThis) {
-            actionHtml = `
-              <div class="del-confirm-box">
-                <span>Hapus pesanan ini?</span>
-                <div class="mark-paid-actions">
-                  <button type="button" class="btn-mp-cancel" data-del-cancel="1">Batal</button>
-                  <button type="button" class="btn-del-confirm" data-del-confirm="${o.row}" data-del-nama="${escapeHtml(o.nama)}"${state.deleteBusy ? ' disabled' : ''}>${state.deleteBusy ? 'Menghapus...' : 'Hapus'}</button>
-                </div>
-              </div>
-            `;
-          } else if (o.status === 'Belum Lunas') {
-            if (isMarkingThis) {
-              const methodButtons = ['QRIS', 'TF', 'Cash'].map((m) =>
-                `<button type="button" class="mp-pill${state.markPaidMethod === m ? ' active' : ''}" data-mp-method="${m}">${m}</button>`
-              ).join('');
-              actionHtml = `
-                <div class="mark-paid-box">
-                  <div class="mark-paid-methods">${methodButtons}</div>
-                  <div class="mark-paid-actions">
-                    <button type="button" class="btn-mp-cancel" data-mp-cancel="1">Batal</button>
-                    <button type="button" class="btn-mp-confirm" data-mp-confirm="${o.row}" data-mp-nama="${escapeHtml(o.nama)}"${state.markPaidBusy ? ' disabled' : ''}>${state.markPaidBusy ? 'Menyimpan...' : 'Konfirmasi'}</button>
-                  </div>
-                </div>
-              `;
-            } else {
-              actionHtml = `<div class="card-actions-bar">${delBtnHtml}${waBtnHtml}<button type="button" class="btn-mark-paid" data-mp-open="${o.row}" data-mp-default-pay="${escapeHtml(o.pembayaran === 'TF' || o.pembayaran === 'Cash' ? o.pembayaran : 'QRIS')}">Tandai Lunas</button></div>`;
-            }
-          } else {
-            actionHtml = `<div class="card-actions-bar">${delBtnHtml}${waBtnHtml}</div>`;
-          }
+          const subText = (showBatchTag && o.batch && o.batch !== '-')
+            ? (o.total_pcs + ' pcs • ' + o.batch)
+            : (o.total_pcs + ' pcs');
 
           return `
-            <article class="order-item">
-              <div class="order-item-row">
-                <div class="order-item-main">
-                  <div class="order-item-top">
-                    <span class="order-name">${escapeHtml(o.nama)}</span>
-                  </div>
-                  <div class="order-flavors">${escapeHtml(formatFlavorsShort(o.flavors))} <span class="muted-xs">(${o.total_pcs} pcs)</span></div>
-                  ${tags.length ? `<div class="order-tags">${tags.join('')}</div>` : ''}
-                </div>
-                <div class="order-item-side">
-                  <div class="order-total">${fmtRp(o.total_bayar)}</div>
-                  <div class="order-meta-right">
-                    ${payHtml}
-                    <span class="status-badge ${stClass}">${escapeHtml(stLabel)}</span>
-                  </div>
-                </div>
+            <button type="button" class="order-item" data-detail-row="${o.row}">
+              <div class="order-item-main">
+                <span class="order-name">${escapeHtml(o.nama)}</span>
+                <div class="order-sub">${escapeHtml(subText)}</div>
               </div>
-              ${noteHtml}
-              ${actionHtml}
-            </article>
+              <div class="order-item-side">
+                <div class="order-total">${fmtRp(o.total_bayar)}</div>
+                <span class="status-badge ${stClass}">${escapeHtml(stLabel)}</span>
+              </div>
+            </button>
           `;
         }).join('');
+
+        if (state.detailRow !== null) renderOrderDetailModal();
       }
 
       function hydrateRekapFromCache() {
@@ -2315,6 +2540,7 @@
         if (state.markPaidBusy) return;
         state.markPaidBusy = true;
         renderRekapUI();
+        if (state.detailRow !== null) renderOrderDetailModal();
         try {
           const res = await apiFetch('/api/admin/orders/mark-paid', {
             method: 'POST',
@@ -2340,6 +2566,7 @@
         } finally {
           state.markPaidBusy = false;
           renderRekapUI();
+          if (state.detailRow !== null) renderOrderDetailModal();
         }
       }
 
@@ -2347,12 +2574,16 @@
         if (state.deleteBusy) return;
         state.deleteBusy = true;
         renderRekapUI();
+        if (state.detailRow !== null) renderOrderDetailModal();
         try {
           await apiFetch('/api/admin/orders/delete', {
             method: 'POST',
             body: { row: row, expected_nama: expectedNama },
           });
           state.deleteRow = null;
+          state.detailRow = null;
+          $('order-detail-modal').classList.add('hidden');
+          document.body.style.overflow = '';
           showToast('Pesanan dihapus.');
           await loadRekapOrders(false);
         } catch (err) {
@@ -2360,6 +2591,7 @@
         } finally {
           state.deleteBusy = false;
           renderRekapUI();
+          if (state.detailRow !== null) renderOrderDetailModal();
         }
       }
 
@@ -2449,6 +2681,10 @@
         $('btn-submit-mobile').addEventListener('click', submitOrder);
 
         document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && state.detailRow !== null) {
+            closeOrderDetail();
+            return;
+          }
           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
             if (state.activeTab === 'input' && !$('btn-submit-desktop').disabled) submitOrder();
           }
@@ -2512,16 +2748,27 @@
         });
 
         $('rekap-list').addEventListener('click', (e) => {
+          const item = e.target.closest('[data-detail-row]');
+          if (item) {
+            openOrderDetail(parseInt(item.dataset.detailRow, 10));
+          }
+        });
+
+        $('order-detail-modal').addEventListener('click', (e) => {
+          if (e.target === $('order-detail-modal') || e.target.closest('[data-modal-close]')) {
+            closeOrderDetail();
+            return;
+          }
           const delOpenBtn = e.target.closest('[data-del-open]');
           if (delOpenBtn) {
             state.markPaidRow = null;
             state.deleteRow = parseInt(delOpenBtn.dataset.delOpen, 10);
-            renderRekapUI();
+            renderOrderDetailModal();
             return;
           }
           if (e.target.closest('[data-del-cancel]')) {
             state.deleteRow = null;
-            renderRekapUI();
+            renderOrderDetailModal();
             return;
           }
           const delConfirmBtn = e.target.closest('[data-del-confirm]');
@@ -2534,18 +2781,18 @@
             state.deleteRow = null;
             state.markPaidRow = parseInt(openBtn.dataset.mpOpen, 10);
             state.markPaidMethod = openBtn.dataset.mpDefaultPay || 'QRIS';
-            renderRekapUI();
+            renderOrderDetailModal();
             return;
           }
           const methodBtn = e.target.closest('[data-mp-method]');
           if (methodBtn) {
             state.markPaidMethod = methodBtn.dataset.mpMethod;
-            renderRekapUI();
+            renderOrderDetailModal();
             return;
           }
           if (e.target.closest('[data-mp-cancel]')) {
             state.markPaidRow = null;
-            renderRekapUI();
+            renderOrderDetailModal();
             return;
           }
           const confirmBtn = e.target.closest('[data-mp-confirm]');
