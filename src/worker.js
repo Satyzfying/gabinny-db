@@ -189,7 +189,7 @@ async function handlePublicMenu(url, env, ctx) {
       status: 200,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, max-age=' + MENU_CACHE_TTL_SEC + ', stale-while-revalidate=60',
+        'Cache-Control': 'public, max-age=0, s-maxage=' + MENU_CACHE_TTL_SEC + ', stale-while-revalidate=60',
         'X-Content-Type-Options': 'nosniff',
       },
     });
