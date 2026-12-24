@@ -1,12 +1,10 @@
-const CACHE_NAME = 'gabinny-ops-v3-0';
+const CACHE_NAME = 'gabinny-ops-v3-1';
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.json',
   '/assets/gabinny.svg',
   '/assets/mascot.png',
   '/assets/icon-192.png',
-  '/assets/icon-512.png',
-  '/assets/icon-maskable-512.png',
   '/assets/apple-touch-icon.png',
   '/assets/favicon-32.png',
 ];

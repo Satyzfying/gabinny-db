@@ -62,13 +62,6 @@
       font-family: "Poppins", "Nunito Sans", sans-serif;
     }
 
-    .wordmark {
-      font-family: "Homemade Apple", cursive;
-      color: var(--text);
-      font-weight: 400;
-      letter-spacing: 0.01em;
-      line-height: 1.35;
-    }
 
     .hidden { display: none !important; }
     .mt-8 { margin-top: 8px; }
@@ -1946,20 +1939,25 @@
         $('settings-layout').classList.toggle('has-side', showWaCard);
       }
 
+      function applyAdminSettings(res) {
+        if (!res) return;
+        if (res.batches) syncBatchesFromServer(res.batches);
+        state.poStatus = res.po_status === 'CLOSED' ? 'CLOSED' : 'OPEN';
+        state.ownerWa = res.owner_wa || '';
+        if (res.active_batch) {
+          store.set(STORAGE_KEYS.BATCH, res.active_batch);
+          populateBatchDropdowns(res.active_batch);
+        }
+        $('cfg-owner-wa').value = state.ownerWa;
+        renderPoStatusPills();
+        renderWaCardVisibility();
+        renderOrderForm();
+      }
+
       async function loadAdminSettings() {
         try {
           const res = await apiFetch('/api/admin/settings');
-          if (res.batches) syncBatchesFromServer(res.batches);
-          state.poStatus = res.po_status === 'CLOSED' ? 'CLOSED' : 'OPEN';
-          state.ownerWa = res.owner_wa || '';
-          if (res.active_batch) {
-            store.set(STORAGE_KEYS.BATCH, res.active_batch);
-            populateBatchDropdowns(res.active_batch);
-          }
-          $('cfg-owner-wa').value = state.ownerWa;
-          renderPoStatusPills();
-          renderWaCardVisibility();
-          renderOrderForm();
+          applyAdminSettings(res);
         } catch (_) {}
       }
 
@@ -2926,8 +2924,28 @@
         renderOrderForm();
         renderQueueUI();
         hydrateRekapFromCache();
+        state.rekapLoading = true;
+        $('btn-rekap-refresh').disabled = true;
         renderRekapUI();
-        await Promise.all([loadAdminSettings(), loadRekapOrders(false)]);
+        try {
+          const boot = await apiFetch('/api/admin/bootstrap');
+          applyAdminSettings(boot.settings);
+          const orders = Array.isArray(boot.orders) ? boot.orders : [];
+          const nowLabel = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          state.rekapOrders = orders;
+          state.rekapSource = 'live';
+          state.rekapUpdatedAt = nowLabel;
+          store.set(STORAGE_KEYS.ORDERS_CACHE, JSON.stringify({ orders, updatedAt: nowLabel }));
+          syncBatchesFromServer(boot.batches);
+          $('rekap-error').classList.add('hidden');
+        } catch (_) {
+          // Fallback aman bila Apps Script belum dideploy versi terbaru
+          await Promise.all([loadAdminSettings(), loadRekapOrders(false)]);
+        } finally {
+          state.rekapLoading = false;
+          $('btn-rekap-refresh').disabled = false;
+          renderRekapUI();
+        }
       }
 
       async function init() {

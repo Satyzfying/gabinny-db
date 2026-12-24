@@ -8,7 +8,8 @@
 
 const SESSION_COOKIE = 'gabinny_sess';
 const SESSION_TTL_SEC = 60 * 60 * 24 * 30; // 30 days
-const MENU_CACHE_TTL_SEC = 30;
+const MENU_CACHE_TTL_SEC = 300;
+const GAS_TIMEOUT_MS = 15000;
 
 function jsonRes(obj, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(obj), {
@@ -136,12 +137,25 @@ async function callGasBackend(env, action, extra = {}) {
   if (!url || !token) {
     throw new Error('Coba lagi sebentar lagi.');
   }
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(Object.assign({ action, token }, extra)),
-    redirect: 'follow',
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GAS_TIMEOUT_MS);
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action, token }, extra)),
+      redirect: 'follow',
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw new Error('Koneksi ke server lambat. Coba lagi sebentar.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) throw new Error('Backend Sheets error HTTP ' + res.status);
   const data = await res.json();
   if (!data || !data.ok) throw new Error((data && data.error) || 'Permintaan ke Sheets gagal.');
@@ -175,7 +189,7 @@ async function handlePublicMenu(url, env, ctx) {
       status: 200,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, max-age=' + MENU_CACHE_TTL_SEC,
+        'Cache-Control': 'public, max-age=' + MENU_CACHE_TTL_SEC + ', stale-while-revalidate=60',
         'X-Content-Type-Options': 'nosniff',
       },
     });
@@ -280,6 +294,10 @@ export default {
         try {
           if (path === '/api/admin/ping' && request.method === 'GET') {
             return jsonRes(await callGasBackend(env, 'ping'));
+          }
+          if (path === '/api/admin/bootstrap' && request.method === 'GET') {
+            const batch = url.searchParams.get('batch') || '';
+            return jsonRes(await callGasBackend(env, 'admin_bootstrap', batch ? { batch } : {}));
           }
           if (path === '/api/admin/settings' && request.method === 'GET') {
             return jsonRes(await callGasBackend(env, 'get_settings'));
