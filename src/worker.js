@@ -157,9 +157,26 @@ async function callGasBackend(env, action, extra = {}) {
     clearTimeout(timer);
   }
   if (!res.ok) throw new Error('Backend Sheets error HTTP ' + res.status);
-  const data = await res.json();
+  const rawText = await res.text();
+  let data;
+  try {
+    data = JSON.parse(rawText);
+  } catch (_) {
+    throw new Error('Respons server tidak valid. Coba lagi sebentar.');
+  }
   if (!data || !data.ok) throw new Error((data && data.error) || 'Permintaan ke Sheets gagal.');
   return data;
+}
+
+function isSameOriginPost(request, url) {
+  if (request.method !== 'POST') return true;
+  const origin = request.headers.get('Origin');
+  return !origin || origin === url.origin;
+}
+
+function toNonNegInt(v) {
+  const n = parseInt(v, 10);
+  return Number.isNaN(n) || n < 0 ? 0 : n;
 }
 
 async function readJsonBody(request, maxBytes = 65536) {
@@ -216,7 +233,11 @@ export default {
 
     // 1. API Routes
     if (path.startsWith('/api/')) {
-      // --- Public Menu (Live from Sheets, 30s edge cache) ---
+      if (!isSameOriginPost(request, url)) {
+        return jsonRes({ ok: false, error: 'Origin tidak diizinkan.' }, 403);
+      }
+
+      // --- Public Menu (Live from Sheets, 5m edge cache) ---
       if (path === '/api/menu' && request.method === 'GET') {
         return handlePublicMenu(url, env, ctx);
       }
@@ -229,13 +250,31 @@ export default {
           if (body && String(body.website || '').trim() !== '') {
             return jsonRes({ ok: false, error: 'Permintaan ditolak.' }, 400);
           }
+          const nama = String(body.nama || '').trim();
+          const wa = String(body.wa || '').trim();
+          const waDigits = wa.replace(/\D+/g, '');
+          const pembayaran = String(body.pembayaran || 'QRIS').trim();
+          const fl = body.flavors || {};
+          const totalPcs = toNonNegInt(fl.strawberry) + toNonNegInt(fl.keju) + toNonNegInt(fl.cookies_cream) + toNonNegInt(fl.coklat);
+          if (nama.length < 2 || nama.length > 80) {
+            return jsonRes({ ok: false, error: 'Nama wajib diisi (2-80 karakter).' }, 400);
+          }
+          if (waDigits.length < 9 || waDigits.length > 16) {
+            return jsonRes({ ok: false, error: 'No. WhatsApp tidak valid.' }, 400);
+          }
+          if (!['QRIS', 'TF', 'Cash'].includes(pembayaran)) {
+            return jsonRes({ ok: false, error: 'Metode bayar harus QRIS, TF, atau Cash.' }, 400);
+          }
+          if (totalPcs < 1 || totalPcs > 200) {
+            return jsonRes({ ok: false, error: totalPcs < 1 ? 'Pilih minimal 1 pcs.' : 'Untuk pesanan >200 pcs silakan hubungi WhatsApp langsung.' }, 400);
+          }
           const data = await callGasBackend(env, 'create_public_order', {
             request_id: String(body.request_id || '').trim(),
-            nama: String(body.nama || '').trim(),
-            wa: String(body.wa || '').trim(),
-            flavors: body.flavors || {},
+            nama,
+            wa,
+            flavors: fl,
             addons: body.addons || {},
-            pembayaran: String(body.pembayaran || 'QRIS').trim(),
+            pembayaran,
             note: String(body.note || '').trim(),
           });
           return jsonRes(data, 200);
