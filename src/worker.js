@@ -306,6 +306,10 @@ export default {
             const body = await readJsonBody(request, 4096);
             return jsonRes(await callGasBackend(env, 'delete_order', body));
           }
+          if (path === '/api/admin/orders/update' && request.method === 'POST') {
+            const body = await readJsonBody(request, 16384);
+            return jsonRes(await callGasBackend(env, 'update_order', body));
+          }
           if (path === '/api/admin/belanja' && request.method === 'POST') {
             const body = await readJsonBody(request, 65536);
             return jsonRes(await callGasBackend(env, 'append_belanja', body));

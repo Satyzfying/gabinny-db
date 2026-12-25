@@ -1150,6 +1150,136 @@
       cursor: pointer;
     }
     .btn-del-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-edit-order {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: "Poppins", "Nunito Sans", sans-serif;
+      cursor: pointer;
+    }
+    .btn-edit-order:hover { background: var(--surface-alt); }
+    .edit-order-form {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-top: 8px;
+    }
+    .edit-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 520px) {
+      .edit-grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+    .edit-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .edit-field input[type="text"],
+    .edit-field input[type="tel"],
+    .edit-field input[type="number"],
+    .edit-field select,
+    .edit-field textarea {
+      min-height: 40px;
+      padding: 8px 11px;
+      font-size: 13.5px;
+      border-radius: 10px;
+    }
+    .edit-field textarea { min-height: 60px; }
+    .edit-section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .edit-stepper-list {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px 12px;
+    }
+    .edit-stepper-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid #EAE0D8;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .edit-stepper-row:last-child { border-bottom: none; }
+    .edit-stepper-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .edit-stepper-ctrl .step-btn {
+      width: 32px;
+      height: 32px;
+      font-size: 16px;
+    }
+    .edit-step-val {
+      min-width: 22px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+    .edit-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .edit-summary-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+    .edit-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .edit-summary-total {
+      font-family: "Poppins", "Nunito Sans", sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .edit-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 2px;
+    }
+    .edit-actions .btn-primary {
+      min-height: 42px;
+      padding: 0 16px;
+      font-size: 13px;
+    }
+    .edit-actions .btn-secondary {
+      min-height: 42px;
+      padding: 0 14px;
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -1618,6 +1748,9 @@
         markPaidBusy: false,
         deleteRow: null,
         deleteBusy: false,
+        editRow: null,
+        editDraft: null,
+        editBusy: false,
         poStatus: 'OPEN',
         ownerWa: '',
       };
@@ -1758,6 +1891,8 @@
         state.detailRow = null;
         state.markPaidRow = null;
         state.deleteRow = null;
+        state.editRow = null;
+        state.editDraft = null;
         $('order-detail-modal').classList.add('hidden');
         document.body.style.overflow = '';
         $('app-shell').classList.add('hidden');
@@ -2316,10 +2451,12 @@
       }
 
       function closeOrderDetail() {
-        if (state.markPaidBusy || state.deleteBusy) return;
+        if (state.markPaidBusy || state.deleteBusy || state.editBusy) return;
         state.detailRow = null;
         state.markPaidRow = null;
         state.deleteRow = null;
+        state.editRow = null;
+        state.editDraft = null;
         $('order-detail-modal').classList.add('hidden');
         document.body.style.overflow = '';
       }
@@ -2328,9 +2465,135 @@
         state.detailRow = row;
         state.markPaidRow = null;
         state.deleteRow = null;
+        state.editRow = null;
+        state.editDraft = null;
         renderOrderDetailModal();
         $('order-detail-modal').classList.remove('hidden');
         document.body.style.overflow = 'hidden';
+      }
+
+      function startEditOrder(row) {
+        const o = state.rekapOrders.find((item) => item.row === row);
+        if (!o) return;
+        const fl = o.flavors || {};
+        const { waDisplay, addons: parsedAddons, cleanNote } = parseOrderNote(o.note);
+        const addons = { ice_gel: 0, thermal_bag: 0 };
+        if (Array.isArray(parsedAddons) && parsedAddons.length > 0) {
+          parsedAddons.forEach((a) => {
+            const low = String(a.name || '').toLowerCase();
+            if (low.includes('ice gel')) addons.ice_gel += Number(a.qty) || 0;
+            else if (low.includes('thermal bag')) addons.thermal_bag += Number(a.qty) || 0;
+          });
+        } else {
+          const addonTotal = Number(o.addon) || 0;
+          if (addonTotal === PRICES.ICE_GEL) addons.ice_gel = 1;
+          else if (addonTotal === PRICES.THERMAL_BAG) addons.thermal_bag = 1;
+          else if (addonTotal === PRICES.ICE_GEL * 2) addons.ice_gel = 2;
+          else if (addonTotal === PRICES.ICE_GEL + PRICES.THERMAL_BAG) {
+            addons.ice_gel = 1;
+            addons.thermal_bag = 1;
+          }
+        }
+        const validPay = ['QRIS', 'TF', 'Cash'].includes(o.pembayaran) ? o.pembayaran : 'QRIS';
+        const validStatus = ['Lunas', 'Belum Lunas', 'Bukan Transaksi'].includes(o.status) ? o.status : 'Belum Lunas';
+        const tipeOrder = o.tipe === 'Lainnya' ? 'Lainnya' : 'PO';
+
+        state.markPaidRow = null;
+        state.deleteRow = null;
+        state.editRow = o.row;
+        state.editDraft = {
+          row: o.row,
+          expected_nama: o.nama || '',
+          nama: o.nama || '',
+          batch: (o.batch && o.batch !== '-') ? o.batch : getConfig().batch,
+          tipe_order: tipeOrder,
+          harga_custom: Number(o.harga_pcs) || PRICES.PO,
+          flavors: {
+            coklat: Math.max(0, Number(fl.coklat) || 0),
+            strawberry: Math.max(0, Number(fl.strawberry) || 0),
+            cookies_cream: Math.max(0, Number(fl.cookies_cream) || 0),
+            keju: Math.max(0, Number(fl.keju) || 0),
+          },
+          addons,
+          pembayaran: validPay,
+          status: validStatus,
+          wa: waDisplay || '',
+          note: cleanNote || '',
+        };
+        renderOrderDetailModal();
+      }
+
+      function getEditOrderTotals(d) {
+        const fl = d.flavors || {};
+        const ad = d.addons || {};
+        const totalPcs = (Number(fl.coklat) || 0) + (Number(fl.strawberry) || 0) + (Number(fl.cookies_cream) || 0) + (Number(fl.keju) || 0);
+        const unitPrice = d.tipe_order === 'Lainnya' ? Math.max(0, Number(d.harga_custom) || 0) : PRICES.PO;
+        const addonTotal = ((Number(ad.ice_gel) || 0) * PRICES.ICE_GEL) + ((Number(ad.thermal_bag) || 0) * PRICES.THERMAL_BAG);
+        const totalBayar = (totalPcs * unitPrice) + addonTotal;
+        const gotFree = d.tipe_order === 'PO' && totalPcs >= FREE_MIN_PCS;
+        return { totalPcs, unitPrice, addonTotal, totalBayar, gotFree };
+      }
+
+      function updateEditOrderSummary() {
+        const d = state.editDraft;
+        if (!d) return;
+        const { totalPcs, totalBayar, gotFree } = getEditOrderTotals(d);
+        const pcsEl = $('edit-total-pcs');
+        const totalEl = $('edit-total-bayar');
+        const promoEl = $('edit-promo-tag');
+        const saveBtn = $('btn-edit-save');
+        if (pcsEl) pcsEl.textContent = totalPcs + ' pcs';
+        if (totalEl) totalEl.textContent = fmtRp(totalBayar);
+        if (promoEl) promoEl.classList.toggle('hidden', !gotFree);
+        if (saveBtn) {
+          const valid = !state.editBusy && String(d.nama || '').trim().length >= 1 && totalPcs >= 1 && (d.tipe_order !== 'Lainnya' || Number(d.harga_custom) >= 0);
+          saveBtn.disabled = !valid;
+        }
+      }
+
+      async function submitEditOrder() {
+        if (state.editBusy || !state.editDraft) return;
+        const d = state.editDraft;
+        const { totalPcs, unitPrice } = getEditOrderTotals(d);
+        const cleanNama = String(d.nama || '').trim();
+        if (!cleanNama || totalPcs < 1) {
+          showToast('Nama dan minimal 1 varian wajib diisi.', 3600);
+          return;
+        }
+        state.editBusy = true;
+        const saveBtn = $('btn-edit-save');
+        if (saveBtn) {
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Menyimpan...';
+        }
+        try {
+          await apiFetch('/api/admin/orders/update', {
+            method: 'POST',
+            body: {
+              row: d.row,
+              expected_nama: d.expected_nama,
+              batch: d.batch,
+              tipe_order: d.tipe_order,
+              nama: cleanNama,
+              wa: String(d.wa || '').trim(),
+              note: String(d.note || '').trim(),
+              pembayaran: d.pembayaran,
+              status: d.status,
+              flavors: Object.assign({}, d.flavors),
+              addons: Object.assign({}, d.addons),
+              harga_custom: unitPrice,
+            },
+          });
+          state.editRow = null;
+          state.editDraft = null;
+          showToast('Pesanan diperbarui!');
+          await loadRekapOrders(false);
+        } catch (err) {
+          showToast('Gagal: ' + err.message, 4600);
+        } finally {
+          state.editBusy = false;
+          if (state.detailRow !== null) renderOrderDetailModal();
+        }
       }
 
       function renderOrderDetailModal() {
@@ -2346,8 +2609,139 @@
           state.detailRow = null;
           state.markPaidRow = null;
           state.deleteRow = null;
+          state.editRow = null;
+          state.editDraft = null;
           modal.classList.add('hidden');
           document.body.style.overflow = '';
+          return;
+        }
+
+        if (state.editRow === o.row && state.editDraft) {
+          const d = state.editDraft;
+          const batches = getBatchList().slice();
+          if (d.batch && !batches.includes(d.batch)) batches.unshift(d.batch);
+          const batchOptions = batches.map((b) =>
+            `<option value="${escapeHtml(b)}"${b === d.batch ? ' selected' : ''}>${escapeHtml(b)}</option>`
+          ).join('');
+          const flavorRows = [
+            ['coklat', 'Chocolate'],
+            ['strawberry', 'Strawberry'],
+            ['cookies_cream', 'Cookies n Cream'],
+            ['keju', 'Cheesecuit'],
+          ].map(([k, label]) => `
+            <div class="edit-stepper-row">
+              <span>${label}</span>
+              <div class="edit-stepper-ctrl">
+                <button type="button" class="step-btn" data-edit-flavor="${k}" data-delta="-1" aria-label="Kurangi ${label}">&minus;</button>
+                <span class="edit-step-val">${Number(d.flavors[k]) || 0}</span>
+                <button type="button" class="step-btn plus" data-edit-flavor="${k}" data-delta="1" aria-label="Tambah ${label}">+</button>
+              </div>
+            </div>
+          `).join('');
+          const addonRows = [
+            ['ice_gel', 'Ice Gel (Rp 2.000)'],
+            ['thermal_bag', 'Thermal Bag (Rp 3.000)'],
+          ].map(([k, label]) => `
+            <div class="edit-stepper-row">
+              <span>${label}</span>
+              <div class="edit-stepper-ctrl">
+                <button type="button" class="step-btn" data-edit-addon="${k}" data-delta="-1" aria-label="Kurangi ${label}">&minus;</button>
+                <span class="edit-step-val">${Number(d.addons[k]) || 0}</span>
+                <button type="button" class="step-btn plus" data-edit-addon="${k}" data-delta="1" aria-label="Tambah ${label}">+</button>
+              </div>
+            </div>
+          `).join('');
+          const tipePills = ['PO', 'Lainnya'].map((t) =>
+            `<button type="button" class="mp-pill${d.tipe_order === t ? ' active' : ''}" data-edit-tipe="${t}">${t}</button>`
+          ).join('');
+          const payPills = ['QRIS', 'TF', 'Cash'].map((m) =>
+            `<button type="button" class="mp-pill${d.pembayaran === m ? ' active' : ''}" data-edit-pay="${m}">${m}</button>`
+          ).join('');
+          const statusPills = ['Lunas', 'Belum Lunas', 'Bukan Transaksi'].map((s) =>
+            `<button type="button" class="mp-pill${d.status === s ? ' active' : ''}" data-edit-status="${s}">${s}</button>`
+          ).join('');
+          const { totalPcs, totalBayar, gotFree } = getEditOrderTotals(d);
+          const saveDisabled = state.editBusy || String(d.nama || '').trim().length < 1 || totalPcs < 1 || (d.tipe_order === 'Lainnya' && Number(d.harga_custom) < 0);
+
+          content.innerHTML = `
+            <div class="modal-header">
+              <div style="min-width:0;">
+                <h2 id="detail-modal-title" class="modal-title">Edit Pesanan</h2>
+                <div class="modal-subtitle">Baris ${o.row} &bull; ${escapeHtml(d.expected_nama)}</div>
+              </div>
+              <button type="button" class="modal-close" data-modal-close="1" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="edit-order-form">
+              <div class="edit-grid-2">
+                <div class="edit-field">
+                  <label for="edit-nama">Nama</label>
+                  <input id="edit-nama" type="text" value="${escapeHtml(d.nama)}" maxlength="80" placeholder="Nama pemesan" />
+                </div>
+                <div class="edit-field">
+                  <label for="edit-batch">Batch</label>
+                  <select id="edit-batch">${batchOptions}</select>
+                </div>
+              </div>
+
+              <div class="edit-grid-2">
+                <div class="edit-field">
+                  <label for="edit-wa">No. WhatsApp</label>
+                  <input id="edit-wa" type="tel" inputmode="tel" value="${escapeHtml(d.wa)}" maxlength="20" placeholder="081234567890" />
+                </div>
+                <div class="edit-field">
+                  <div class="edit-section-label">Tipe Order</div>
+                  <div class="edit-pill-row">${tipePills}</div>
+                </div>
+              </div>
+
+              ${d.tipe_order === 'Lainnya' ? `
+                <div class="edit-field">
+                  <label for="edit-harga-custom">Harga / pcs (Rp)</label>
+                  <input id="edit-harga-custom" type="number" inputmode="numeric" min="0" step="500" value="${Number(d.harga_custom) || 0}" />
+                </div>
+              ` : ''}
+
+              <div>
+                <div class="edit-section-label">Varian Rasa</div>
+                <div class="edit-stepper-list">${flavorRows}</div>
+              </div>
+
+              <div>
+                <div class="edit-section-label">Tambahan (Add-on)</div>
+                <div class="edit-stepper-list">${addonRows}</div>
+              </div>
+
+              <div class="edit-grid-2">
+                <div>
+                  <div class="edit-section-label">Pembayaran</div>
+                  <div class="edit-pill-row">${payPills}</div>
+                </div>
+                <div>
+                  <div class="edit-section-label">Status</div>
+                  <div class="edit-pill-row">${statusPills}</div>
+                </div>
+              </div>
+
+              <div class="edit-field">
+                <label for="edit-note">Catatan</label>
+                <textarea id="edit-note" maxlength="240" placeholder="Pickup / meet-up / catatan...">${escapeHtml(d.note)}</textarea>
+              </div>
+
+              <div class="edit-summary-bar">
+                <div class="edit-summary-left">
+                  <span id="edit-total-pcs">${totalPcs} pcs</span>
+                  <span id="edit-promo-tag" class="mini-tag promo${gotFree ? '' : ' hidden'}">${escapeHtml(FREE_LABEL)}</span>
+                </div>
+                <strong id="edit-total-bayar" class="edit-summary-total">${fmtRp(totalBayar)}</strong>
+              </div>
+
+              <div class="edit-actions">
+                <button type="button" class="btn-secondary" data-edit-cancel="1"${state.editBusy ? ' disabled' : ''}>Batal</button>
+                <button type="button" id="btn-edit-save" class="btn-primary"${saveDisabled ? ' disabled' : ''}>${state.editBusy ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
+              </div>
+            </div>
+          `;
           return;
         }
 
@@ -2382,6 +2776,7 @@
         const waBtnHtml = waDigits
           ? `<a class="btn-wa-mini" href="https://wa.me/${encodeURIComponent(waDigits)}" target="_blank" rel="noopener">WA</a>`
           : '';
+        const editBtnHtml = `<button type="button" class="btn-edit-order" data-edit-open="${o.row}">Edit</button>`;
         const delBtnHtml = `<button type="button" class="btn-del-order" data-del-open="${o.row}">Hapus</button>`;
         const isMarkingThis = state.markPaidRow === o.row;
         const isDeletingThis = state.deleteRow === o.row;
@@ -2411,10 +2806,10 @@
               </div>
             `;
           } else {
-            actionHtml = `<div class="card-actions-bar">${delBtnHtml}${waBtnHtml}<button type="button" class="btn-mark-paid" data-mp-open="${o.row}" data-mp-default-pay="${escapeHtml(o.pembayaran === 'TF' || o.pembayaran === 'Cash' ? o.pembayaran : 'QRIS')}">Tandai Lunas</button></div>`;
+            actionHtml = `<div class="card-actions-bar">${delBtnHtml}${editBtnHtml}${waBtnHtml}<button type="button" class="btn-mark-paid" data-mp-open="${o.row}" data-mp-default-pay="${escapeHtml(o.pembayaran === 'TF' || o.pembayaran === 'Cash' ? o.pembayaran : 'QRIS')}">Tandai Lunas</button></div>`;
           }
         } else {
-          actionHtml = `<div class="card-actions-bar">${delBtnHtml}${waBtnHtml}</div>`;
+          actionHtml = `<div class="card-actions-bar">${delBtnHtml}${editBtnHtml}${waBtnHtml}</div>`;
         }
 
         const payBadge = (o.pembayaran && o.pembayaran !== '-')
@@ -2798,9 +3193,61 @@
             closeOrderDetail();
             return;
           }
+          const editOpenBtn = e.target.closest('[data-edit-open]');
+          if (editOpenBtn) {
+            startEditOrder(parseInt(editOpenBtn.dataset.editOpen, 10));
+            return;
+          }
+          if (e.target.closest('[data-edit-cancel]')) {
+            if (state.editBusy) return;
+            state.editRow = null;
+            state.editDraft = null;
+            renderOrderDetailModal();
+            return;
+          }
+          const editFlavorBtn = e.target.closest('[data-edit-flavor]');
+          if (editFlavorBtn && state.editDraft && !state.editBusy) {
+            const k = editFlavorBtn.dataset.editFlavor;
+            const d = parseInt(editFlavorBtn.dataset.delta, 10);
+            state.editDraft.flavors[k] = Math.max(0, Math.min(200, (Number(state.editDraft.flavors[k]) || 0) + d));
+            renderOrderDetailModal();
+            return;
+          }
+          const editAddonBtn = e.target.closest('[data-edit-addon]');
+          if (editAddonBtn && state.editDraft && !state.editBusy) {
+            const k = editAddonBtn.dataset.editAddon;
+            const d = parseInt(editAddonBtn.dataset.delta, 10);
+            state.editDraft.addons[k] = Math.max(0, Math.min(50, (Number(state.editDraft.addons[k]) || 0) + d));
+            renderOrderDetailModal();
+            return;
+          }
+          const editTipeBtn = e.target.closest('[data-edit-tipe]');
+          if (editTipeBtn && state.editDraft && !state.editBusy) {
+            state.editDraft.tipe_order = editTipeBtn.dataset.editTipe;
+            renderOrderDetailModal();
+            return;
+          }
+          const editPayBtn = e.target.closest('[data-edit-pay]');
+          if (editPayBtn && state.editDraft && !state.editBusy) {
+            state.editDraft.pembayaran = editPayBtn.dataset.editPay;
+            renderOrderDetailModal();
+            return;
+          }
+          const editStatusBtn = e.target.closest('[data-edit-status]');
+          if (editStatusBtn && state.editDraft && !state.editBusy) {
+            state.editDraft.status = editStatusBtn.dataset.editStatus;
+            renderOrderDetailModal();
+            return;
+          }
+          if (e.target.closest('#btn-edit-save')) {
+            submitEditOrder();
+            return;
+          }
           const delOpenBtn = e.target.closest('[data-del-open]');
           if (delOpenBtn) {
             state.markPaidRow = null;
+            state.editRow = null;
+            state.editDraft = null;
             state.deleteRow = parseInt(delOpenBtn.dataset.delOpen, 10);
             renderOrderDetailModal();
             return;
@@ -2818,6 +3265,8 @@
           const openBtn = e.target.closest('[data-mp-open]');
           if (openBtn) {
             state.deleteRow = null;
+            state.editRow = null;
+            state.editDraft = null;
             state.markPaidRow = parseInt(openBtn.dataset.mpOpen, 10);
             state.markPaidMethod = openBtn.dataset.mpDefaultPay || 'QRIS';
             renderOrderDetailModal();
@@ -2839,6 +3288,20 @@
             confirmMarkPaid(parseInt(confirmBtn.dataset.mpConfirm, 10), confirmBtn.dataset.mpNama);
           }
         });
+
+        const syncEditField = (e) => {
+          if (!state.editDraft) return;
+          const t = e.target;
+          if (t.id === 'edit-nama') state.editDraft.nama = t.value;
+          else if (t.id === 'edit-batch') state.editDraft.batch = t.value;
+          else if (t.id === 'edit-wa') state.editDraft.wa = t.value;
+          else if (t.id === 'edit-harga-custom') state.editDraft.harga_custom = Math.max(0, Number(t.value) || 0);
+          else if (t.id === 'edit-note') state.editDraft.note = t.value;
+          else return;
+          updateEditOrderSummary();
+        };
+        $('order-detail-modal').addEventListener('input', syncEditField);
+        $('order-detail-modal').addEventListener('change', syncEditField);
 
         $('btn-save-po').addEventListener('click', async () => {
           const btn = $('btn-save-po');
