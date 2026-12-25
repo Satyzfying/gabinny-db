@@ -2567,7 +2567,7 @@
           saveBtn.textContent = 'Menyimpan...';
         }
         try {
-          await apiFetch('/api/admin/orders/update', {
+          const res = await apiFetch('/api/admin/orders/update', {
             method: 'POST',
             body: {
               row: d.row,
@@ -2586,6 +2586,11 @@
           });
           state.editRow = null;
           state.editDraft = null;
+          if (res && res.fallback) {
+            state.detailRow = null;
+            $('order-detail-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+          }
           showToast('Pesanan diperbarui!');
           await loadRekapOrders(false);
         } catch (err) {

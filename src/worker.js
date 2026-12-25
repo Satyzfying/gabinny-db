@@ -308,7 +308,65 @@ export default {
           }
           if (path === '/api/admin/orders/update' && request.method === 'POST') {
             const body = await readJsonBody(request, 16384);
-            return jsonRes(await callGasBackend(env, 'update_order', body));
+            try {
+              return jsonRes(await callGasBackend(env, 'update_order', body));
+            } catch (err) {
+              const msg = err && err.message ? String(err.message) : '';
+              if (!/action tidak dikenal/i.test(msg)) throw err;
+
+              // Fallback tanpa perlu edit Code.gs: buat baris baru dulu (aman jika gagal), lalu hapus baris lama
+              const oldRow = parseInt(body.row, 10);
+              const expectedNama = String(body.expected_nama || '').trim();
+              if (isNaN(oldRow) || oldRow < 2) {
+                throw new Error('Baris pesanan tidak valid.');
+              }
+
+              const noteParts = [];
+              const waRaw = String(body.wa || '').trim();
+              if (waRaw) noteParts.push('[WA: ' + waRaw + ']');
+
+              const ad = body.addons || {};
+              const iceGelQty = Math.max(0, parseInt(ad.ice_gel, 10) || 0);
+              const thermalBagQty = Math.max(0, parseInt(ad.thermal_bag, 10) || 0);
+              const addonTags = [];
+              if (iceGelQty > 0) addonTags.push('Ice Gel x' + iceGelQty);
+              if (thermalBagQty > 0) addonTags.push('Thermal Bag x' + thermalBagQty);
+              if (addonTags.length > 0) noteParts.push('[Add-on: ' + addonTags.join(', ') + ']');
+
+              const cleanNote = String(body.note || '').trim();
+              if (cleanNote && cleanNote !== '-') noteParts.push(cleanNote);
+              const finalNote = noteParts.length > 0 ? noteParts.join(' ') : '-';
+
+              const created = await callGasBackend(env, 'create_order', {
+                request_id: 'upd-' + Date.now() + '-' + oldRow,
+                batch: String(body.batch || '').trim(),
+                tipe_order: String(body.tipe_order || 'PO').trim(),
+                nama: String(body.nama || '').trim(),
+                note: finalNote,
+                pembayaran: String(body.pembayaran || 'QRIS').trim(),
+                status: String(body.status || 'Belum Lunas').trim(),
+                flavors: body.flavors || {},
+                addons: { ice_gel: iceGelQty, thermal_bag: thermalBagQty },
+                harga_custom: body.harga_custom,
+                custom_free: false,
+              });
+
+              try {
+                await callGasBackend(env, 'delete_order', {
+                  row: oldRow,
+                  expected_nama: expectedNama,
+                });
+              } catch (delErr) {
+                throw new Error(
+                  'Data baru tersimpan di baris ' + created.row +
+                  ', tetapi gagal menghapus baris lama ' + oldRow +
+                  ' (' + (delErr && delErr.message ? delErr.message : 'error') +
+                  '). Hapus manual baris lama di Rekap.'
+                );
+              }
+
+              return jsonRes(Object.assign({}, created, { fallback: true }));
+            }
           }
           if (path === '/api/admin/belanja' && request.method === 'POST') {
             const body = await readJsonBody(request, 65536);
