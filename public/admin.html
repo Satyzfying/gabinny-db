@@ -1648,16 +1648,29 @@
         toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
       }
 
+      function orderBatchList(list) {
+        const unique = (Array.isArray(list) ? list : [])
+          .map((b) => String(b || '').trim())
+          .filter((b, i, arr) => b && arr.indexOf(b) === i);
+        const regular = [];
+        const others = [];
+        unique.forEach((b) => {
+          if (/^lainnya\b/i.test(b)) others.push(b);
+          else regular.push(b);
+        });
+        return regular.concat(others);
+      }
+
       function getBatchList() {
         try {
           const saved = JSON.parse(store.get(STORAGE_KEYS.BATCH_LIST) || 'null');
-          if (Array.isArray(saved) && saved.length > 0) return saved;
+          if (Array.isArray(saved) && saved.length > 0) return orderBatchList(saved);
         } catch (_) {}
-        return DEFAULT_BATCHES.slice();
+        return orderBatchList(DEFAULT_BATCHES);
       }
 
       function saveBatchList(list) {
-        store.set(STORAGE_KEYS.BATCH_LIST, JSON.stringify(list));
+        store.set(STORAGE_KEYS.BATCH_LIST, JSON.stringify(orderBatchList(list)));
       }
 
       function getConfig() {
@@ -1904,9 +1917,7 @@
 
       function syncBatchesFromServer(serverBatches) {
         if (!Array.isArray(serverBatches) || serverBatches.length === 0) return;
-        const clean = serverBatches
-          .map((b) => String(b || '').trim())
-          .filter((b, i, arr) => b && arr.indexOf(b) === i);
+        const clean = orderBatchList(serverBatches);
         if (clean.length === 0) return;
 
         const current = getBatchList();
@@ -2727,19 +2738,46 @@
           }
         });
 
-        $('btn-add-batch').addEventListener('click', () => {
+        $('btn-add-batch').addEventListener('click', async () => {
           const name = $('cfg-new-batch').value.trim();
           if (!name) { showToast('Ketik nama batch baru dulu.'); return; }
-          const list = getBatchList();
-          if (!list.includes(name)) {
-            list.push(name);
-            saveBatchList(list);
-          }
+          const btn = $('btn-add-batch');
+          const box = $('po-status-banner');
+          const list = orderBatchList(getBatchList().concat([name]));
+          saveBatchList(list);
           store.set(STORAGE_KEYS.BATCH, name);
           populateBatchDropdowns(name);
           $('cfg-new-batch').value = '';
           renderOrderForm();
-          showToast('Batch "' + name + '" ditambahkan.');
+
+          btn.disabled = true;
+          btn.textContent = 'Menyimpan...';
+          box.className = 'banner hidden';
+          try {
+            const res = await apiFetch('/api/admin/settings', {
+              method: 'POST',
+              body: {
+                active_batch: name,
+                po_status: state.poStatus,
+              },
+            });
+            state.poStatus = res.po_status;
+            if (res.batches) syncBatchesFromServer(res.batches);
+            store.set(STORAGE_KEYS.BATCH, res.active_batch);
+            populateBatchDropdowns(res.active_batch);
+            renderPoStatusPills();
+            renderOrderForm();
+            box.textContent = 'Batch "' + res.active_batch + '" ditambahkan & aktif!';
+            box.className = 'banner ok';
+            showToast('Batch "' + res.active_batch + '" tersimpan & aktif!');
+          } catch (err) {
+            box.textContent = 'Batch ditambahkan lokal, gagal simpan ke server: ' + err.message;
+            box.className = 'banner err';
+            showToast('Gagal simpan batch ke server: ' + err.message, 4600);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Tambah';
+          }
         });
 
         $('belanja-tsv').addEventListener('input', () => {
